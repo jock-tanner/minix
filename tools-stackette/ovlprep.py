@@ -35,12 +35,11 @@ IDENT = re.compile(r'[A-Za-z_.][A-Za-z_.0-9]*')
 
 
 def functions(lines):
-    '''The global functions of a file, in the order of their labels: the names
-    that are .extern and have a label in the text, and the local ones (for the
-    check of their use).'''
+    '''The functions of a file in the order of their labels (a label in the text
+    that starts with an underscore): the global ones (they are .extern) and the
+    local ones (static, for the check of their use).'''
     ext = set()
     funcs = []
-    local = set()
     section = None
     for line in lines:
         m = EXTERN.match(line)
@@ -55,26 +54,47 @@ def functions(lines):
         if m and section == '.text' and not m.group(1).startswith('.') \
                 and m.group(1).startswith('_') and m.group(1) not in funcs:
             funcs.append(m.group(1))
-    for f in funcs:
-        if f not in ext:
-            local.add(f)
-    return [f for f in funcs if f not in local], local
+    return [f for f in funcs if f in ext], set(f for f in funcs if f not in ext)
 
 
-def promote(lines, local, base):
-    '''The static functions whose address is taken (a callback) become global
+def owners(lines, group):
+    '''The function each line of the text belongs to (None before the first
+    one and outside of the text).'''
+    res = []
+    section = None
+    cur = None
+    for line in lines:
+        m = SECT.match(line)
+        if m:
+            section = m.group(1)
+        m = LABEL.match(line)
+        if m and section == '.text' and m.group(1) in group:
+            cur = m.group(1)
+        res.append(cur)
+    return res
+
+
+def promote(lines, local, group, base):
+    '''The static functions of an overlay that are called from another overlay
+    or from the root, or whose address is taken (a callback), become global
     functions, named after the file, so that they get a stub.'''
     esc = []
-    for line in lines:
+    own = owners(lines, group)
+    for line, fn in zip(lines, own):
         if line.startswith(('.sect', '.extern')) or LABEL.match(line):
             continue
-        if CALL.match(line):
+        m = CALL.match(line)
+        if m:
+            t = m.group(4)
+            if t in local and group.get(t) is not None and group.get(fn) != group[t] \
+                    and t not in esc:
+                esc.append(t)
             continue
         for tok in IDENT.findall(line):
-            if tok in local and tok not in esc:
+            if tok in local and group.get(tok) is not None and tok not in esc:
                 esc.append(tok)
     if not esc:
-        return lines, [], local
+        return lines, [], local, group
     names = {t: '%s.%s' % (t, base) for t in esc}
     pat = re.compile(r'(?<![A-Za-z_.0-9])(%s)(?![A-Za-z_.0-9])'
                      % '|'.join(re.escape(t) for t in esc))
@@ -83,31 +103,49 @@ def promote(lines, local, base):
         if line.startswith(HEADER):
             out[i + 1:i + 1] = ['.extern %s' % n for n in names.values()]
             break
-    return out, [names[t] for t in esc], local - set(esc)
+    group = {names.get(f, f): k for f, k in group.items()}
+    return out, [names[t] for t in esc], local - set(esc), group
 
 
-def rewrite(lines, k, mine, local, name):
-    '''The file of the group k: the code to the section of the overlay, the
-    names of its own functions apart from the stubs.'''
+def rewrite(lines, group, name):
+    '''The file with the functions of its overlays: the code of the function
+    k to the section of the overlay, its name NAME.oK, the calls from an overlay
+    to a function of the same overlay (in this file) straight to it.'''
     out = []
     declared = False
+    top = max([k for k in group.values() if k is not None] or [0])
+    section = None
+    cursect = '.text'
+    cur = None
     for line in lines:
         if line.startswith(HEADER) and not declared:
             # the section 4 is .end of the library, the overlays come after it
-            sects = '; .sect .end' + ''.join('; .sect .ovl%d' % i for i in range(k + 1))
+            sects = '; .sect .end' + ''.join('; .sect .ovl%d' % i for i in range(top + 1))
             line = HEADER + sects + line[len(HEADER):]
             declared = True
+            out.append(line)
+            continue
         m = SECT.match(line)
-        if m and m.group(1) == '.text' and not line.startswith(HEADER):
-            line = '.sect .ovl%d' % k
-        m = EXTERN.match(line)
-        if m and m.group(1) in mine:
-            line = '.extern %s.o%d' % (m.group(1), k)
+        if m:
+            section = m.group(1)
+            if section == '.text':
+                line = '.sect %s' % cursect
         m = LABEL.match(line)
-        if m and m.group(1) in mine:
-            line = '%s.o%d:%s' % (m.group(1), k, line[m.end():])
+        if m and section == '.text' and m.group(1) in group:
+            cur = m.group(1)
+            k = group[cur]
+            cursect = '.text' if k is None else '.ovl%d' % k
+            out.append('.sect %s' % cursect)
+            out.append('.align 2')
+        m = EXTERN.match(line)
+        if m and group.get(m.group(1)) is not None:
+            line = '.extern %s.o%d' % (m.group(1), group[m.group(1)])
+        m = LABEL.match(line)
+        if m and section == '.text' and group.get(m.group(1)) is not None:
+            line = '%s.o%d:%s' % (m.group(1), group[m.group(1)], line[m.end():])
+        k = group.get(cur) if cur else None
         m = CALL.match(line)
-        if m and m.group(4) in mine:
+        if m and k is not None and group.get(m.group(4)) == k:
             line = '%s%s%s%s.o%d%s' % (m.group(1), m.group(2), m.group(3),
                                       m.group(4), k, m.group(5))
         out.append(line)
@@ -133,22 +171,41 @@ def main():
     if len(groups) < 2:
         sys.exit('at least two overlays: with one the code fits in the 64 KiB')
     os.makedirs(a.outdir, exist_ok=True)
-    files = []
-    owner = {}
+    # the files: [path, {function: group}]; a file in a group as path=f1,f2 has
+    # only these functions there, the others stay in the root
+    spec = {}
+    order = []
     for k, (gname, paths) in enumerate(groups):
         for p in paths:
-            lines = open(p).read().split('\n')
-            glob, loc = functions(lines)
-            base = os.path.splitext(os.path.basename(p))[0]
-            lines, more, loc = promote(lines, loc, base)
-            glob = glob + more
-            for f in glob:
-                if f in owner:
-                    sys.exit('%s: %s is also in %s' % (p, f, owner[f][0]))
-                owner[f] = (gname, k)
-            files.append((k, p, lines, glob, loc))
-    for k, p, lines, glob, loc in files:
-        out = rewrite(lines, k, set(glob), loc, p)
+            p, _, fl = p.partition('=')
+            if p not in spec:
+                spec[p] = {}
+                order.append(p)
+            spec[p][k] = fl.split(',') if fl else None
+    owner = {}
+    files = []
+    for p in order:
+        lines = open(p).read().split('\n')
+        glob, loc = functions(lines)
+        allf = glob + sorted(loc)
+        group = {f: None for f in allf}
+        for k, fl in spec[p].items():
+            for f in (allf if fl is None else fl):
+                if f not in group:
+                    sys.exit('%s: no function %s' % (p, f))
+                group[f] = k
+        base = os.path.splitext(os.path.basename(p))[0]
+        lines, more, loc, group = promote(lines, loc, group, base)
+        glob = glob + more
+        for f in glob:
+            if group[f] is None:
+                continue
+            if f in owner:
+                sys.exit('%s: %s is also in %s' % (p, f, owner[f][0]))
+            owner[f] = (groups[group[f]][0], group[f])
+        files.append((p, lines, group))
+    for p, lines, group in files:
+        out = rewrite(lines, group, p)
         dst = os.path.join(a.outdir, os.path.basename(p))
         open(dst, 'w').write('\n'.join(out))
     thunks = [HEADER, '.sect .text', '.align 2', '__ovlret:', '\ttrap $6']

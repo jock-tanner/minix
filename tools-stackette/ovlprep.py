@@ -107,7 +107,7 @@ def promote(lines, local, group, base):
     return out, [names[t] for t in esc], local - set(esc), group
 
 
-def rewrite(lines, group, name):
+def rewrite(lines, group, name, owner=None):
     '''The file with the functions of its overlays: the code of the function
     k to the section of the overlay, its name NAME.oK, the calls from an overlay
     to a function of the same overlay (in this file) straight to it.'''
@@ -117,6 +117,7 @@ def rewrite(lines, group, name):
     section = None
     cursect = '.text'
     cur = None
+    extra = set()
     for line in lines:
         if line.startswith(HEADER) and not declared:
             # the section 4 is .end of the library, the overlays come after it
@@ -145,10 +146,19 @@ def rewrite(lines, group, name):
             line = '%s.o%d:%s' % (m.group(1), group[m.group(1)], line[m.end():])
         k = group.get(cur) if cur else None
         m = CALL.match(line)
-        if m and k is not None and group.get(m.group(4)) == k:
-            line = '%s%s%s%s.o%d%s' % (m.group(1), m.group(2), m.group(3),
-                                      m.group(4), k, m.group(5))
+        if m and k is not None:
+            t = m.group(4)
+            if group.get(t) == k or (t not in group and owner and t in owner
+                                     and owner[t][1] == k and not os.environ.get('OVL_NODIRECT')):
+                if t not in group:
+                    extra.add(t)
+                line = '%s%s%s%s.o%d%s' % (m.group(1), m.group(2), m.group(3), t, k, m.group(5))
         out.append(line)
+    if extra:
+        for i, line in enumerate(out):
+            if line.startswith(HEADER):
+                out[i + 1:i + 1] = ['.extern %s.o%d' % (t, owner[t][1]) for t in sorted(extra)]
+                break
     return out
 
 
@@ -205,7 +215,7 @@ def main():
             owner[f] = (groups[group[f]][0], group[f])
         files.append((p, lines, group))
     for p, lines, group in files:
-        out = rewrite(lines, group, p)
+        out = rewrite(lines, group, p, owner)
         dst = os.path.join(a.outdir, os.path.basename(p))
         open(dst, 'w').write('\n'.join(out))
     thunks = [HEADER, '.sect .text', '.align 2', '__ovlret:', '\ttrap $6']

@@ -26,6 +26,14 @@ while [ $i -lt "${OVL:-0}" ]; do
 	ovlopt="$ovlopt -a$((5 + i)):2 -b$((5 + i)):0xc000"; i=$((i + 1))
 done
 export ACKDIR=$ACK
+# USERPROG=1: a program of the users, not a server. libsys.a holds the kernel's
+# printf (kprintf.c, it writes at once with putk), so for such a program libc.a
+# goes first: its printf and putchar then share the stdio buffer.
+if [ -n "$USERPROG" ]; then
+	syslibs="$OUT/libc.a $OUT/libsys.a $OUT/libc.a"
+else
+	syslibs="$OUT/libsys.a $OUT/libc.a"
+fi
 $ACK/lib/ack/em_led -a0:2 -a1:2 -a2:2 -a3:2 $ovlopt -b1:0 -o "$tmp" "$OUT/crtso.o" $objs \
-	"$OUT/libsys.a" "$OUT/libc.a" "$OUT/libm.a" "$PLAT/libfp.a" "$PLAT/libem.a" "$PLAT/libend.a"
+	$syslibs "$OUT/libm.a" "$PLAT/libfp.a" "$PLAT/libem.a" "$PLAT/libend.a"
 python3 "$TOOLS/ack2minix.py" "$tmp" -o "$target" $extra

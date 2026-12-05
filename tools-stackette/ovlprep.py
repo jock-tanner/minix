@@ -107,7 +107,7 @@ def promote(lines, local, group, base):
     return out, [names[t] for t in esc], local - set(esc), group
 
 
-def rewrite(lines, group, name, owner=None):
+def rewrite(lines, group, name, owner=None, dpg=None, ndpg=0, pinned=(), ovltop=0):
     '''The file with the functions of its overlays: the code of the function
     k to the section of the overlay, its name NAME.oK, the calls from an overlay
     to a function of the same overlay (in this file) straight to it.'''
@@ -118,10 +118,15 @@ def rewrite(lines, group, name, owner=None):
     cursect = '.text'
     cur = None
     extra = set()
+    pin = False
     for line in lines:
         if line.startswith(HEADER) and not declared:
             # the section 4 is .end of the library, the overlays come after it
+            if dpg is not None:
+                top = ovltop
             sects = '; .sect .end' + ''.join('; .sect .ovl%d' % i for i in range(top + 1))
+            if dpg is not None:
+                sects += ''.join('; .sect .dpg%d' % i for i in range(ndpg))
             line = HEADER + sects + line[len(HEADER):]
             declared = True
             out.append(line)
@@ -131,6 +136,28 @@ def rewrite(lines, group, name, owner=None):
             section = m.group(1)
             if section == '.text':
                 line = '.sect %s' % cursect
+            elif dpg is not None and section in ('.rom', '.data', '.bss'):
+                pin = False
+                line = '.sect .dpg%d' % dpg
+        if dpg is not None and line.startswith('.comm'):
+            name_, _, size = line[5:].strip().partition(',')
+            if name_ in pinned:
+                out.append('.sect .bss')
+                out.append(line)
+                line = '.sect .dpg%d' % dpg
+            else:
+                out.append('.align 2')
+                out.append('%s:' % name_)
+                line = '.space %s' % size
+        elif dpg is not None and section in ('.rom', '.data', '.bss') and LABEL.match(line):
+            lab = LABEL.match(line).group(1)
+            if lab in pinned:
+                out.append('.sect %s' % section)
+                out.append('.align 2')
+                pin = True
+            elif pin:
+                out.append('.sect .dpg%d' % dpg)
+                pin = False
         m = LABEL.match(line)
         if m and section == '.text' and m.group(1) in group:
             cur = m.group(1)
@@ -162,10 +189,50 @@ def rewrite(lines, group, name, owner=None):
     return out
 
 
+def check_dpg(files, dpgs):
+    '''The names that a file of a data page exports from its data and a file that
+    is not in the same page uses: they stay out of the page, which is not shown
+    all the time (a variable that is shared, such as `verbose` of file.c).'''
+    defined = {}
+    for p, lines, group in files:
+        base = os.path.splitext(os.path.basename(p))[0]
+        if base not in dpgs:
+            continue
+        ext = set()
+        for line in lines:
+            m = EXTERN.match(line)
+            if m:
+                ext.add(m.group(1))
+        section = None
+        for line in lines:
+            m = SECT.match(line)
+            if m:
+                section = m.group(1)
+            if line.startswith('.comm'):
+                n = line[5:].strip().partition(',')[0]
+                if n in ext:
+                    defined[n] = base
+                continue
+            m = LABEL.match(line)
+            if m and section in ('.rom', '.data', '.bss') and m.group(1) in ext:
+                defined[m.group(1)] = base
+    pinned = set()
+    for p, lines, group in files:
+        base = os.path.splitext(os.path.basename(p))[0]
+        for line in lines:
+            if LABEL.match(line) or line.startswith('.extern'):
+                continue
+            for t in IDENT.findall(line):
+                if t in defined and dpgs.get(base) != dpgs[defined[t]]:
+                    pinned.add(t)
+    return pinned
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[1])
     ap.add_argument('-o', '--outdir', required=True)
     ap.add_argument('-t', '--thunks', default=None)
+    ap.add_argument('--dpg', default='', help='the files (basenames) whose data goes to a data page, the pages separated by +')
     ap.add_argument('args', nargs='+')
     a = ap.parse_args()
     groups = []
@@ -214,8 +281,17 @@ def main():
                 sys.exit('%s: %s is also in %s' % (p, f, owner[f][0]))
             owner[f] = (groups[group[f]][0], group[f])
         files.append((p, lines, group))
+    dpgs = {}
+    for k, pg in enumerate(x for x in a.dpg.split('+') if x):
+        for f in pg.split(','):
+            dpgs[f] = k
+    pinned = check_dpg(files, dpgs)
+    if pinned:
+        print('data pages: stay outside: %s' % ' '.join(sorted(pinned)), file=sys.stderr)
     for p, lines, group in files:
-        out = rewrite(lines, group, p, owner)
+        base = os.path.splitext(os.path.basename(p))[0]
+        out = rewrite(lines, group, p, owner, dpgs.get(base), len(set(dpgs.values())),
+                      pinned, len(groups) - 1)
         dst = os.path.join(a.outdir, os.path.basename(p))
         open(dst, 'w').write('\n'.join(out))
     thunks = [HEADER, '.sect .text', '.align 2', '__ovlret:', '\ttrap $6']

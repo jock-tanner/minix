@@ -24,6 +24,7 @@ TEXT, ROM, DATA, BSS = range(4)
 # overlays (ovlprep.py): the root is 12 pages, then the sections .ovl0, .ovl1, ...
 # from the window at 0xc000, 4 pages each, one after the other in the image
 OVL_ROOT = 0xc000
+DPG_BASE = 2
 OVL_WIN = 0x4000
 
 A_STACKETTE = 0x20
@@ -51,13 +52,26 @@ def build(d, stack, heap=0):
     rbase, rom = contents(sects[ROM], d)
     dbase, data = contents(sects[DATA], d)
     bbase, bsize = sects[BSS][0], sects[BSS][1]
-    if tbase != 0 or rbase != 0:
-        sys.exit('link with -b1:0: the text and the rom must start at 0')
-    if dbase != len(rom):
-        sys.exit(f'the data starts at {dbase:#x}, the rom ends at {len(rom):#x}')
+    dpgs = [x for x in sects[4:] if x[0] == DPG_BASE]
+    rom0 = PAGE if dpgs else 0
+    if tbase != 0 or rbase != rom0:
+        sys.exit(f'link with -b1:{rom0:#x}: the text must start at 0, the rom at {rom0:#x}')
+    if dbase != rom0 + len(rom):
+        sys.exit(f'the data starts at {dbase:#x}, the rom ends at {rom0 + len(rom):#x}')
     if bbase != dbase + len(data):
         sys.exit('the bss does not follow the data')
     image = rom + data
+    tail = b''
+    if dpgs:
+        # the first page of the data space is the window of the data pages (it is
+        # zero), the initial contents of the pages follow the image in the file:
+        # the program copies them to its pool at the start
+        for k, x in enumerate(dpgs):
+            _, dpg = contents(x, d)
+            if DPG_BASE + len(dpg) > PAGE:
+                sys.exit(f'the data page {k} has {len(dpg):#x} bytes, the limit is {PAGE - DPG_BASE:#x}')
+            tail += bytes(DPG_BASE) + dpg + bytes(PAGE - DPG_BASE - len(dpg))
+        image = bytes(PAGE) + image
     if len(text) & 1:
         text += b'\0'
     ovls = [x for x in sects[4:] if x[0] == OVL_ROOT]
@@ -87,7 +101,7 @@ def build(d, stack, heap=0):
         len(text), len(image), bss, 0, total, 0,
     )
     assert len(hdr) == 32, len(hdr)
-    return hdr + text + image, len(text), len(image), bss, total
+    return hdr + text + image + tail, len(text), len(image), bss, total
 
 
 def main():

@@ -33,7 +33,7 @@ int req;			/* either F_SETLK or F_SETLKW */
 
   /* Fetch the flock structure from user space. */
   user_flock = (vir_bytes) name1;
-  r = sys_copy(who, D, (phys_bytes) user_flock,
+  r = sys_copy(who, (fs_spc & SPC_P1) ? S : D, (phys_bytes) user_flock,
 	FS_PROC_NR, D, (phys_bytes) &flock, (phys_bytes) sizeof(flock));
   if (r != OK) return(EINVAL);
 
@@ -142,7 +142,7 @@ int req;			/* either F_SETLK or F_SETLKW */
 
 	/* Copy the flock structure back to the caller. */
 	r = sys_copy(FS_PROC_NR, D, (phys_bytes) &flock,
-		who, D, (phys_bytes) user_flock, (phys_bytes) sizeof(flock));
+		who, (fs_spc & SPC_P1) ? S : D, (phys_bytes) user_flock, (phys_bytes) sizeof(flock));
 	return(r);
   }
 

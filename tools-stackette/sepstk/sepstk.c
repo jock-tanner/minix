@@ -10,17 +10,20 @@
  */
 #include <lib.h>
 #include <unistd.h>
+#include <minix/spc.h>
 
 static message m;
-static char out[2];
 
+/* The letters go out from a local with write_s(): its address is the address
+ * of a stack space word (the compiler does not know the stack space yet, so
+ * the local is a plain int, which it reaches through [pfp+n]).
+ */
 static void put(c) int c;
 {
-  out[0] = c;
-  m.m1_i1 = 1;
-  m.m1_i2 = 1;
-  m.m1_p1 = out;
-  (void) _syscall(FS, WRITE, &m);
+  int w;
+
+  w = c;
+  (void) write_s(1, &w, 1);
 }
 
 static int deep(n, a, b, c, d, e, f)

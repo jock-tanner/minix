@@ -97,15 +97,19 @@ unsigned nr_req;		/* length of request vector */
   unsigned count;
   struct device *dv;
   unsigned long dv_size;
-  phys_bytes user_base = proc_vir2phys(proc_addr(proc_nr), 0);
+  int seg = D;
 
+  if (proc_nr >= 0 && (proc_nr & PROC_STK)) {
+	seg = S;
+	proc_nr &= ~PROC_STK;
+  }
   /* Get minor device number and check for /dev/null. */
   device = m_device;
   dv = &m_geom[device];
   dv_size = cv64ul(dv->dv_size);
 
   while (nr_req > 0) {
-	user_phys = user_base + iov->iov_addr;
+	user_phys = proc_seg2phys(proc_addr(proc_nr), seg, iov->iov_addr, iov->iov_size);
 	count = iov->iov_size;
 
 	switch (device) {

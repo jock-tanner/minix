@@ -235,10 +235,11 @@ message *m_ptr;			/* pointer to message sent to the task */
   if (m_ptr->COUNT <= 0) {
 	r = EINVAL;
   } else
-  if (numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, m_ptr->COUNT) == 0) {
+  if (numap_seg(m_ptr->PROC_NR, msg_seg(m_ptr), (vir_bytes) m_ptr->ADDRESS, m_ptr->COUNT) == 0) {
 	r = EFAULT;
   } else {
 	/* Copy information from the message to the tty struct. */
+	tp->tty_inseg = msg_seg(m_ptr);
 	tp->tty_inrepcode = TASK_REPLY;
 	tp->tty_incaller = m_ptr->m_source;
 	tp->tty_inproc = m_ptr->PROC_NR;
@@ -308,10 +309,11 @@ register message *m_ptr;	/* pointer to message sent to the task */
   if (m_ptr->COUNT <= 0) {
 	r = EINVAL;
   } else
-  if (numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, m_ptr->COUNT) == 0) {
+  if (numap_seg(m_ptr->PROC_NR, msg_seg(m_ptr), (vir_bytes) m_ptr->ADDRESS, m_ptr->COUNT) == 0) {
 	r = EFAULT;
   } else {
 	/* Copy message parameters to the tty structure. */
+	tp->tty_outseg = msg_seg(m_ptr);
 	tp->tty_outrepcode = TASK_REPLY;
 	tp->tty_outcaller = m_ptr->m_source;
 	tp->tty_outproc = m_ptr->PROC_NR;
@@ -407,7 +409,7 @@ message *m_ptr;			/* pointer to message sent to task */
   }
 
   if (size != 0) {
-	user_phys = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, size);
+	user_phys = numap_seg(m_ptr->PROC_NR, msg_seg(m_ptr), (vir_bytes) m_ptr->ADDRESS, size);
 	if (user_phys == 0) {
 		tty_reply(TASK_REPLY, m_ptr->m_source, m_ptr->PROC_NR, EFAULT);
 		return;
@@ -428,6 +430,7 @@ message *m_ptr;			/* pointer to message sent to task */
 		/* Wait for all ongoing output processing to finish. */
 		tp->tty_iocaller = m_ptr->m_source;
 		tp->tty_ioproc = m_ptr->PROC_NR;
+		tp->tty_ioseg = msg_seg(m_ptr);
 		tp->tty_ioreq = m_ptr->REQUEST;
 		tp->tty_iovir = (vir_bytes) m_ptr->ADDRESS;
 		r = SUSPEND;
@@ -685,7 +688,7 @@ register tty_t *tp;		/* pointer to terminal to read from */
 
   int ch;
   int count;
-  phys_bytes buf_phys, user_base;
+  phys_bytes buf_phys;
   char buf[64], *bp;
 
   /* Force read to succeed if the line is hung up, looks like EOF to reader. */
@@ -695,7 +698,6 @@ register tty_t *tp;		/* pointer to terminal to read from */
   if (tp->tty_inleft == 0 || tp->tty_eotct < tp->tty_min) return;
 
   buf_phys = vir2phys(buf);
-  user_base = proc_vir2phys(proc_addr(tp->tty_inproc), 0);
   bp = buf;
   while (tp->tty_inleft > 0 && tp->tty_eotct > 0) {
 	ch = *tp->tty_intail;
@@ -706,7 +708,7 @@ register tty_t *tp;		/* pointer to terminal to read from */
 		tp->tty_inleft--;
 		if (++bp == bufend(buf)) {
 			/* Temp buffer full, copy to user space. */
-			phys_copy(buf_phys, user_base + tp->tty_in_vir,
+			phys_copy(buf_phys, proc_seg2phys(proc_addr(tp->tty_inproc), tp->tty_inseg, tp->tty_in_vir, buflen(buf)),
 						(phys_bytes) buflen(buf));
 			tp->tty_in_vir += buflen(buf);
 			tp->tty_incum += buflen(buf);
@@ -728,7 +730,7 @@ register tty_t *tp;		/* pointer to terminal to read from */
   if (bp > buf) {
 	/* Leftover characters in the buffer. */
 	count = bp - buf;
-	phys_copy(buf_phys, user_base + tp->tty_in_vir, (phys_bytes) count);
+	phys_copy(buf_phys, proc_seg2phys(proc_addr(tp->tty_inproc), tp->tty_inseg, tp->tty_in_vir, count), (phys_bytes) count);
 	tp->tty_in_vir += count;
 	tp->tty_incum += count;
   }
@@ -1154,7 +1156,7 @@ tty_t *tp;
 
   if (tp->tty_ioreq != TCDRAIN) {
 	if (tp->tty_ioreq == TCSETSF) tty_icancel(tp);
-	user_phys = proc_vir2phys(proc_addr(tp->tty_ioproc), tp->tty_iovir);
+	user_phys = proc_seg2phys(proc_addr(tp->tty_ioproc), tp->tty_ioseg, tp->tty_iovir, sizeof(tp->tty_termios));
 	phys_copy(user_phys, vir2phys(&tp->tty_termios),
 					(phys_bytes) sizeof(tp->tty_termios));
 	setattr(tp);

@@ -51,7 +51,7 @@ register struct tty *tp;
   if ((count = tp->tty_outleft) == 0 || tp->tty_inhibited) return;
   do {
 	if (count > sizeof(buf)) count = sizeof(buf);
-	user_phys = proc_vir2phys(proc_addr(tp->tty_outproc), tp->tty_out_vir);
+	user_phys = proc_seg2phys(proc_addr(tp->tty_outproc), tp->tty_outseg, tp->tty_out_vir, count);
 	phys_copy(user_phys, vir2phys(buf), (phys_bytes) count);
 	tp->tty_out_vir += count;
 	tp->tty_outcum += count;

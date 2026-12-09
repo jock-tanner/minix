@@ -162,6 +162,8 @@
 #define TTY_REQUEST    COUNT	/* message parameter: ioctl request code */
 #define TTY_SPEK       POSITION	/* message parameter: ioctl speed, erasing */
 #define TTY_FLAGS      m2_l2	/* message parameter: ioctl tty mode */
+#define PROC_STK	0x100	/* with PROC_NR to a driver's transfer function: buffer in the stack space */
+#define DEV_STK		0x4000L	/* in TTY_FLAGS of a device request: the buffer is in the stack space */
 #define TTY_PGRP       m2_i3	/* message parameter: process group */	
 
 /* Names of the message fields for QIC 02 status reply from tape driver */

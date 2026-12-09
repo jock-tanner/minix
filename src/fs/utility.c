@@ -55,7 +55,7 @@ int flag;			/* M3 means path may be in message */
  */
 
   register char *rpu, *rpm;
-  int r;
+  int r, seg;
 
   /* Check name length for validity. */
   if (len <= 0) {
@@ -76,7 +76,10 @@ int flag;			/* M3 means path may be in message */
 	r = OK;
   } else {
 	/* String is not contained in the message.  Get it from user space. */
-	r = sys_copy(who, D, (phys_bytes) path,
+	/* The first path of a call is its first pointer, the second its second. */
+	seg = (flag == M1 && path == name2 ? fs_spc & SPC_P2 : fs_spc & SPC_P1)
+								? S : D;
+	r = sys_copy(who, seg, (phys_bytes) path,
 		FS_PROC_NR, D, (phys_bytes) user_path, (phys_bytes) len);
   }
   return(r);

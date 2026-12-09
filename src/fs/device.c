@@ -251,7 +251,8 @@ PUBLIC int do_ioctl()
   }
 #endif
 
-  return(dev_io(DEV_IOCTL, dev, who, m.ADDRESS, 0L, m.REQUEST, f->filp_flags));
+  return(dev_io(DEV_IOCTL, dev, who, m.ADDRESS, 0L, m.REQUEST,
+		f->filp_flags | ((fs_spc & SPC_P1) ? DEV_STK : 0)));
 }
 
 

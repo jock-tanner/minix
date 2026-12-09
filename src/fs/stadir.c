@@ -17,7 +17,7 @@
 
 FORWARD _PROTOTYPE( int change, (struct inode **iip, char *name_ptr, int len));
 FORWARD _PROTOTYPE( int stat_inode, (struct inode *rip, struct filp *fil_ptr,
-			char *user_addr)				);
+			char *user_addr, int seg)				);
 
 /*===========================================================================*
  *				do_chdir				     *
@@ -124,7 +124,7 @@ PUBLIC int do_stat()
    */
   if (fetch_name(name1, name1_length, M1) != OK) return(err_code);
   if ( (rip = eat_path(user_path)) == NIL_INODE) return(err_code);
-  r = stat_inode(rip, NIL_FILP, name2);	/* actually do the work.*/
+  r = stat_inode(rip, NIL_FILP, name2, (fs_spc & SPC_P2) ? S : D);	/* actually do the work.*/
   put_inode(rip);		/* release the inode */
   return(r);
 }
@@ -142,17 +142,19 @@ PUBLIC int do_fstat()
   /* Is the file descriptor valid? */
   if ( (rfilp = get_filp(fd)) == NIL_FILP) return(err_code);
 
-  return(stat_inode(rfilp->filp_ino, rfilp, buffer));
+  return(stat_inode(rfilp->filp_ino, rfilp, buffer,
+					(fs_spc & SPC_P1) ? S : D));
 }
 
 
 /*===========================================================================*
  *				stat_inode				     *
  *===========================================================================*/
-PRIVATE int stat_inode(rip, fil_ptr, user_addr)
+PRIVATE int stat_inode(rip, fil_ptr, user_addr, seg)
 register struct inode *rip;	/* pointer to inode to stat */
 struct filp *fil_ptr;		/* filp pointer, supplied by 'fstat' */
 char *user_addr;		/* user space address where stat buf goes */
+int seg;			/* D or S: its space */
 {
 /* Common code for stat and fstat system calls. */
 
@@ -187,6 +189,6 @@ char *user_addr;		/* user space address where stat buf goes */
 
   /* Copy the struct to user space. */
   r = sys_copy(FS_PROC_NR, D, (phys_bytes) &statbuf,
-  		who, D, (phys_bytes) user_addr, (phys_bytes) sizeof(statbuf));
+  		who, seg, (phys_bytes) user_addr, (phys_bytes) sizeof(statbuf));
   return(r);
 }

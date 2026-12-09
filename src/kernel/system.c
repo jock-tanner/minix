@@ -1331,6 +1331,18 @@ vir_bytes bytes;		/* # of bytes to be copied */
 /*==========================================================================*
  *				numap					    *
  *==========================================================================*/
+PUBLIC phys_bytes numap_seg(proc_nr, seg, vir_addr, bytes)
+int proc_nr;
+int seg;			/* D or S */
+vir_bytes vir_addr;
+vir_bytes bytes;
+{
+/* numap() for a buffer in the data or the stack space. */
+
+  return(umap(proc_addr(proc_nr), seg, vir_addr, bytes));
+}
+
+
 PUBLIC phys_bytes numap(proc_nr, vir_addr, bytes)
 int proc_nr;			/* process number to be mapped */
 vir_bytes vir_addr;		/* virtual address in bytes within D seg */

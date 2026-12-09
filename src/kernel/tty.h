@@ -43,6 +43,9 @@ typedef struct tty {
   /* Information about incomplete I/O requests is stored here. */
   char tty_inrepcode;		/* reply code, TASK_REPLY or REVIVE */
   char tty_incaller;		/* process that made the call (usually FS) */
+  char tty_inseg;		/* its buffer: D or S */
+  char tty_outseg;
+  char tty_ioseg;
   char tty_inproc;		/* process that wants to read from tty */
   vir_bytes tty_in_vir;		/* virtual address where data is to go */
   int tty_inleft;		/* how many chars are still needed */

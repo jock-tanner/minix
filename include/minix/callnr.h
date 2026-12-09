@@ -1,3 +1,12 @@
+/* A request to FS or MM says in the high bits of its call number which of its
+ * pointers (the first, second, third pointer field of the message) point into
+ * the stack space of the caller (the others are in the data space).
+ */
+#define CALL_MASK	0xff
+#define SPC_P1		0x100
+#define SPC_P2		0x200
+#define SPC_P3		0x400
+
 #define NCALLS		  79	/* number of system calls allowed */
 
 #define EXIT		   1 

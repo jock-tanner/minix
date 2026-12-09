@@ -127,6 +127,8 @@ _PROTOTYPE( void sb16mixer_task, (void)					);
 /* system.c */
 _PROTOTYPE( void cause_sig, (int proc_nr, int sig_nr)			);
 _PROTOTYPE( void inform, (void)						);
+_PROTOTYPE( phys_bytes numap_seg, (int proc_nr, int seg, vir_bytes vir_addr,
+						vir_bytes bytes)		);
 _PROTOTYPE( phys_bytes numap, (int proc_nr, vir_bytes vir_addr, 
 		vir_bytes bytes)					);
 _PROTOTYPE( void sys_task, (void)					);

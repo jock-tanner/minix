@@ -77,14 +77,14 @@ PUBLIC int do_exec()
   /* Get the exec file name and see if the file is executable. */
   src = (vir_bytes) exec_name;
   dst = (vir_bytes) name_buf;
-  r = sys_copy(who, D, (phys_bytes) src,
+  r = sys_copy(who, (mm_spc & SPC_P1) ? S : D, (phys_bytes) src,
 		MM_PROC_NR, D, (phys_bytes) dst, (phys_bytes) exec_len);
   if (r != OK) return(r);	/* file name not in user data segment */
 
   /* Fetch the stack from the user before destroying the old core image. */
   src = (vir_bytes) stack_ptr;
   dst = (vir_bytes) mbuf;
-  r = sys_copy(who, D, (phys_bytes) src,
+  r = sys_copy(who, (mm_spc & SPC_P2) ? S : D, (phys_bytes) src,
   			MM_PROC_NR, D, (phys_bytes) dst, (phys_bytes)stk_bytes);
 
   if (r != OK) return(EACCES);	/* can't fetch stack (e.g. bad virtual addr) */

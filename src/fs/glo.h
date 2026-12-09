@@ -19,6 +19,7 @@ EXTERN message m;		/* the input message itself */
 EXTERN message m1;		/* the output message used for reply */
 EXTERN int who;			/* caller's proc number */
 EXTERN int fs_call;		/* system call number */
+EXTERN int fs_spc;		/* its SPC_Pn bits: which pointers are in the stack space */
 EXTERN char user_path[PATH_MAX];/* storage for user path name */
 
 /* The following variables are used for returning results to the caller. */

@@ -83,6 +83,7 @@ PRIVATE void get_work()
 		if (rp->fp_revived == REVIVING) {
 			who = (int)(rp - fproc);
 			fs_call = rp->fp_fd & BYTE;
+			fs_spc = rp->fp_spc;
 			fd = (rp->fp_fd >>8) & BYTE;
 			buffer = rp->fp_buffer;
 			nbytes = rp->fp_nbytes;
@@ -99,6 +100,11 @@ PRIVATE void get_work()
 
   who = m.m_source;
   fs_call = m.m_type;
+  fs_spc = 0;
+  if (who >= 0) {
+	fs_spc = fs_call & ~CALL_MASK;
+	fs_call &= CALL_MASK;
+  }
 }
 
 

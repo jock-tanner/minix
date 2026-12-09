@@ -170,6 +170,7 @@ int task;			/* who is proc waiting for? (PIPE = pipe) */
   if (task == XPIPE || task == XPOPEN) susp_count++;/* #procs susp'ed on pipe*/
   fp->fp_suspended = SUSPENDED;
   fp->fp_fd = fd << 8 | fs_call;
+  fp->fp_spc = fs_spc;
   fp->fp_task = -task;
   if (task == XLOCK) {
 	fp->fp_buffer = (char *) name1;	/*  third arg to fcntl() */

@@ -12,6 +12,7 @@ EXTERN int procs_in_use;	/* how many processes are marked as IN_USE */
 EXTERN message mm_in;		/* the incoming message itself is kept here. */
 EXTERN int who;			/* caller's proc number */
 EXTERN int mm_call;		/* system call number */
+EXTERN int mm_spc;		/* its SPC_Pn bits: which pointers are in the stack space */
 
 extern _PROTOTYPE (int (*call_vec[]), (void) );	/* system call handlers */
 extern char core_name[];	/* file name where core images are produced */

@@ -14,6 +14,7 @@ EXTERN struct fproc {
   gid_t fp_realgid;		/* real group id */
   gid_t fp_effgid;		/* effective group id */
   dev_t fp_tty;			/* major/minor of controlling tty */
+  int fp_spc;			/* fs_spc of the call, for when it is revived */
   int fp_fd;			/* place to save fd if rd/wr can't finish */
   char *fp_buffer;		/* place to save buffer if rd/wr can't finish*/
   int  fp_nbytes;		/* place to save bytes if rd/wr can't finish */

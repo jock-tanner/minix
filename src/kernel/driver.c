@@ -166,7 +166,7 @@ message *mp;			/* pointer to read or write message */
   if (mp->COUNT < 0) return(EINVAL);
 
   /* Check the user buffer. */
-  phys_addr = numap(mp->PROC_NR, (vir_bytes) mp->ADDRESS, mp->COUNT);
+  phys_addr = numap_seg(mp->PROC_NR, msg_seg(mp), (vir_bytes) mp->ADDRESS, mp->COUNT);
   if (phys_addr == 0) return(EFAULT);
 
   /* Prepare for I/O. */
@@ -178,7 +178,8 @@ message *mp;			/* pointer to read or write message */
   iovec1.iov_size = mp->COUNT;
 
   /* Transfer bytes from/to the device. */
-  r = (*dp->dr_transfer)(mp->PROC_NR, opcode, mp->POSITION, &iovec1, 1);
+  r = (*dp->dr_transfer)(mp->PROC_NR | (msg_seg(mp) == S ? PROC_STK : 0),
+					opcode, mp->POSITION, &iovec1, 1);
 
   /* Return the number of bytes transferred or an error code. */
   return(r == OK ? (mp->COUNT - iovec1.iov_size) : r);

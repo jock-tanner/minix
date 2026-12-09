@@ -77,6 +77,11 @@ PRIVATE void get_work()
   if (receive(ANY, &mm_in) != OK) panic("MM receive error", NO_NUM);
   who = mm_in.m_source;		/* who sent the message */
   mm_call = mm_in.m_type;	/* system call number */
+  mm_spc = 0;
+  if (who >= 0) {
+	mm_spc = mm_call & ~CALL_MASK;	/* which pointers are in stack space */
+	mm_call &= CALL_MASK;
+  }
 
   /* Process slot of caller.  Misuse MM's own process slot for tasks (KSIG?). */
   mp = &mproc[who < 0 ? MM_PROC_NR : who];

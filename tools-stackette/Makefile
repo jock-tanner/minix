@@ -112,6 +112,10 @@ $(W)/hmtest/hmtest.o: $(TOOLS)/hmtest/hmtest.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<
 	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
+$(W)/sepstk/sepstk.o: $(TOOLS)/sepstk/sepstk.c $(HDRS)
+	@mkdir -p $(@D)
+	@echo CC $<
+	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
 
 # --- programs (mkproc.sh makes X and X.out, the linked file the kernel image takes)
 
@@ -134,6 +138,9 @@ $(W)/bin/iotest: $(W)/iotest/iotest.o $(LINKDEP)
 $(W)/bin/hmtest: $(W)/hmtest/hmtest.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stack 0x2000 --heap 0x6000 >/dev/null
+$(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
+	@mkdir -p $(@D)
+	$(MKPROC) $@ $< -- --stkspace 0x4000 >/dev/null
 
 SIMPLE := cat cmp diff cp date mkdir pwd sync rmdir ls echo chmod kill touch uname sleep dhrystone fsck
 # the network commands (one source file each), installed in /usr/bin
@@ -160,7 +167,7 @@ $(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOO
 
 # --- the root file system: rm, mv and ln are copies of cp
 
-ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest
+ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk
 # The flash holds 1 MiB, so only the commands needed to bring the network up
 # and to log in over it are in the image by default; add more with e.g.
 #   make ... NET='ifconfig ping tcpd telnetd login add_route telnet'

@@ -40,7 +40,7 @@ PUBLIC int do_fork()
   int i, child_nr, t;
   phys_clicks prog_clicks, child_base;
 #if (CHIP == STACKETTE)
-  phys_clicks child_pool;
+  phys_clicks child_pool, child_sstk;
 #endif
   phys_bytes prog_bytes, parent_abs, child_abs;	/* Intel only */
 
@@ -79,6 +79,22 @@ PUBLIC int do_fork()
   }
 #endif
 
+#if (CHIP == STACKETTE)
+  /* A stack space of its own is copied too. */
+  child_sstk = 0;
+  if (rmp->mp_slen != 0) {
+	if ((child_sstk = alloc_mem((phys_clicks) rmp->mp_slen)) == NO_MEM) {
+		free_mem(child_base, prog_clicks);
+		if (rmp->mp_plen != 0) free_mem(child_pool, (phys_clicks) rmp->mp_plen);
+		return(ENOMEM);
+	}
+	i = sys_copy(ABS, 0, (phys_bytes) rmp->mp_sbase << CLICK_SHIFT, ABS, 0,
+		(phys_bytes) child_sstk << CLICK_SHIFT,
+		(phys_bytes) rmp->mp_slen << CLICK_SHIFT);
+	if (i < 0) panic("do_fork can't copy the stack space", i);
+  }
+#endif
+
   /* Find a slot in 'mproc' for the child process.  A slot must exist. */
   for (rmc = &mproc[0]; rmc < &mproc[NR_PROCS]; rmc++)
 	if ( (rmc->mp_flags & IN_USE) == 0) break;
@@ -100,6 +116,7 @@ PUBLIC int do_fork()
 			(rmp->mp_seg[S].mem_vir - rmp->mp_seg[D].mem_vir);
 #if (CHIP == STACKETTE)
   rmc->mp_pool = child_pool;
+  rmc->mp_sbase = child_sstk;
 #endif
   rmc->mp_exitstatus = 0;
   rmc->mp_sigstatus = 0;
@@ -125,6 +142,7 @@ PUBLIC int do_fork()
 #if (CHIP == STACKETTE)
   if (rmc->mp_plen != 0)
 	sys_winset(child_nr, rmc->mp_pool, rmc->mp_plen, rmc->mp_wbase, rmc->mp_wn, 1);
+  if (rmc->mp_slen != 0) sys_stkset(child_nr, rmc->mp_sbase, rmc->mp_slen);
 #endif
 
   /* Reply to child to wake it up. */
@@ -186,6 +204,7 @@ int exit_status;		/* the process' exit status (for parent) */
       rmp->mp_seg[S].mem_vir + rmp->mp_seg[S].mem_len - rmp->mp_seg[D].mem_vir);
 #if (CHIP == STACKETTE)
   free_pool(rmp);
+  free_sstk(rmp);
 #endif
 
   /* The process slot can only be freed if the parent has done a WAIT. */

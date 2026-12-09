@@ -47,6 +47,7 @@ struct	exec {			/* a.out header */
 #define A_EXEC	0x10	/* executable */
 #define A_SEP	0x20	/* separate I/D */
 #define A_PURE	0x40	/* pure text */		/* not used */
+#define A_SEPSTK 0x80	/* stackette: a stack space of its own, a_syms bytes */
 #define A_TOVLY	0x80	/* text overlay */	/* not used */
 
 /* Offsets of various things. */

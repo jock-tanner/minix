@@ -164,6 +164,14 @@ PUBLIC int do_pool()
   return(OK);
 }
 
+PUBLIC void free_sstk(rmp)
+struct mproc *rmp;
+{
+/* The process is gone or has a new image: its stack space is released. */
+  if (rmp->mp_slen != 0) free_mem(rmp->mp_sbase, (phys_clicks) rmp->mp_slen);
+  rmp->mp_slen = 0;
+}
+
 PUBLIC void free_pool(rmp)
 struct mproc *rmp;
 {

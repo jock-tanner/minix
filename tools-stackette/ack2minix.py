@@ -10,7 +10,11 @@ a_total is the memory of the data segment, with the bss, the heap (--heap, for
 brk, and a click of the safety margin of MM) and the stack, rounded
 up to a page, and the stack is at its end; chmem changes it.
 
-    python ack2minix.py prog.out -o prog [--stack BYTES] [--heap BYTES]
+    python ack2minix.py prog.out -o prog [--stack BYTES] [--heap BYTES] [--stkspace BYTES]
+
+With --stkspace the program has a stack space of its own (A_SEPSTK, the bytes in
+a_syms, at the top of the 64K of the parameter stack space) and a_total has no
+stack.
 '''
 import argparse
 import struct
@@ -30,6 +34,7 @@ OVL_WIN = 0x4000
 A_STACKETTE = 0x20
 A_EXEC = 0x10
 A_SEP = 0x20
+A_SEPSTK = 0x80
 PAGE = 4096
 
 
@@ -46,7 +51,7 @@ def contents(sect, d):
     return base, d[foff:foff + flen] + bytes(size - flen)
 
 
-def build(d, stack, heap=0):
+def build(d, stack, heap=0, stkspace=0):
     sects = read_out(d)
     tbase, text = contents(sects[TEXT], d)
     rbase, rom = contents(sects[ROM], d)
@@ -91,14 +96,19 @@ def build(d, stack, heap=0):
     elif len(text) > 0x10000:
         sys.exit(f'the code has {len(text):#x} bytes, the limit is 0x10000: use overlays')
     bss = bsize
+    if stkspace:
+        stkspace = (stkspace + PAGE - 1) // PAGE * PAGE
+        if stkspace > 0x10000:
+            sys.exit(f'the stack space has {stkspace:#x} bytes, the limit is 0x10000')
+        stack = 0
     total = len(image) + bss + heap + stack
     total = (total + PAGE - 1) // PAGE * PAGE
     if total > 0x10000:
         sys.exit(f'the data segment needs {total:#x} bytes, the limit is 0x10000')
     hdr = struct.pack(
         '<BBBBBBHllllll',
-        0x01, 0x03, A_EXEC | A_SEP, A_STACKETTE, 32, 0, 0,
-        len(text), len(image), bss, 0, total, 0,
+        0x01, 0x03, A_EXEC | A_SEP | (A_SEPSTK if stkspace else 0), A_STACKETTE, 32, 0, 0,
+        len(text), len(image), bss, 0, total, stkspace,
     )
     assert len(hdr) == 32, len(hdr)
     return hdr + text + image + tail, len(text), len(image), bss, total
@@ -110,8 +120,9 @@ def main():
     ap.add_argument('-o', '--output', required=True)
     ap.add_argument('--stack', type=lambda x: int(x, 0), default=0x2000)
     ap.add_argument('--heap', type=lambda x: int(x, 0), default=0)
+    ap.add_argument('--stkspace', type=lambda x: int(x, 0), default=0)
     a = ap.parse_args()
-    out, t, d, b, total = build(open(a.infile, 'rb').read(), a.stack, a.heap)
+    out, t, d, b, total = build(open(a.infile, 'rb').read(), a.stack, a.heap, a.stkspace)
     open(a.output, 'wb').write(out)
     print(f'text {t}, data {d}, bss {b}, total {total}', file=sys.stderr)
 

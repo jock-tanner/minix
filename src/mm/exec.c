@@ -28,7 +28,8 @@
 
 FORWARD _PROTOTYPE( int new_mem, (struct mproc *sh_mp, phys_bytes text_bytes,
 		vir_bytes data_bytes, vir_bytes bss_bytes,
-		vir_bytes stk_bytes, phys_bytes tot_bytes)		);
+		vir_bytes stk_bytes, phys_bytes tot_bytes,
+		unsigned stk_pages)					);
 FORWARD _PROTOTYPE( void patch_ptr, (char stack[ARG_MAX], vir_bytes base) );
 FORWARD _PROTOTYPE( int insert_arg, (char stack[ARG_MAX],
 		vir_bytes *stk_bytes, char *arg, int replace)		);
@@ -37,7 +38,7 @@ FORWARD _PROTOTYPE( char *patch_stack, (int fd, char stack[ARG_MAX],
 FORWARD _PROTOTYPE( int read_header, (int fd, int *ft, phys_bytes *text_bytes,
 		vir_bytes *data_bytes, vir_bytes *bss_bytes,
 		phys_bytes *tot_bytes, long *sym_bytes, vir_clicks sc,
-		vir_bytes *pc)						);
+		vir_bytes *pc, unsigned *stk_pages)			);
 
 #define ESCRIPT	(-2000)		/* Returned by read_header for a #! script. */
 #define PTRSIZE	sizeof(char *)	/* Size of pointers in argv[] and envp[]. */
@@ -65,6 +66,7 @@ PUBLIC int do_exec()
   vir_clicks sc;
   struct stat s_buf[2], *s_p;
   vir_bytes pc;
+  unsigned stk_pages;
 
   /* Do some validity checks. */
   rmp = mp;
@@ -99,7 +101,7 @@ PUBLIC int do_exec()
 	sc = (stk_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
 
 	m = read_header(fd, &ft, &text_bytes, &data_bytes, &bss_bytes, 
-					&tot_bytes, &sym_bytes, sc, &pc);
+					&tot_bytes, &sym_bytes, sc, &pc, &stk_pages);
 	if (m != ESCRIPT || ++r > 1) break;
   } while ((name = patch_stack(fd, mbuf, &stk_bytes, name_buf)) != NULL);
 
@@ -112,7 +114,8 @@ PUBLIC int do_exec()
   sh_mp = find_share(rmp, s_p->st_ino, s_p->st_dev, s_p->st_ctime);
 
   /* Allocate new memory and release old memory.  Fix map and tell kernel. */
-  r = new_mem(sh_mp, text_bytes, data_bytes, bss_bytes, stk_bytes, tot_bytes);
+  r = new_mem(sh_mp, text_bytes, data_bytes, bss_bytes, stk_bytes, tot_bytes,
+								stk_pages);
   if (r != OK) {
 	close(fd);		/* insufficient core or program too big */
 	return(r);
@@ -127,10 +130,11 @@ PUBLIC int do_exec()
   vsp = (vir_bytes) rmp->mp_seg[S].mem_vir << CLICK_SHIFT;
   vsp += (vir_bytes) rmp->mp_seg[S].mem_len << CLICK_SHIFT;
   vsp -= stk_bytes;
+  if (rmp->mp_slen != 0) vsp = (vir_bytes) 0 - stk_bytes;  /* the top of the 64K */
   patch_ptr(mbuf, vsp);
   src = (vir_bytes) mbuf;
   r = sys_copy(MM_PROC_NR, D, (phys_bytes) src,
-  			who, D, (phys_bytes) vsp, (phys_bytes)stk_bytes);
+  			who, rmp->mp_slen != 0 ? S : D, (phys_bytes) vsp, (phys_bytes)stk_bytes);
   if (r != OK) panic("do_exec stack copy err on", who);
 
   /* Read in text and data segments. */
@@ -186,7 +190,7 @@ PUBLIC int do_exec()
  *				read_header				     *
  *===========================================================================*/
 PRIVATE int read_header(fd, ft, text_bytes, data_bytes, bss_bytes, 
-						tot_bytes, sym_bytes, sc, pc)
+					tot_bytes, sym_bytes, sc, pc, stk_pages)
 int fd;				/* file descriptor for reading exec file */
 int *ft;			/* place to return ft number */
 phys_bytes *text_bytes;		/* place to return text size */
@@ -196,6 +200,7 @@ phys_bytes *tot_bytes;		/* place to return total size */
 long *sym_bytes;		/* place to return symbol table size */
 vir_clicks sc;			/* stack size in clicks */
 vir_bytes *pc;			/* program entry point (initial PC) */
+unsigned *stk_pages;		/* its own stack space (A_SEPSTK), in pages, or 0 */
 {
 /* Read the header and extract the text, data, bss and total sizes from it. */
 
@@ -246,7 +251,7 @@ vir_bytes *pc;			/* program entry point (initial PC) */
 #if (CHIP == INTEL && _WORD_SIZE == 4)
   if (hdr.a_cpu != A_I80386) return(ENOEXEC);
 #endif
-  if ((hdr.a_flags & ~(A_NSYM | A_EXEC | A_SEP)) != 0) return(ENOEXEC);
+  if ((hdr.a_flags & ~(A_NSYM | A_EXEC | A_SEP | A_SEPSTK)) != 0) return(ENOEXEC);
 
   *ft = ( (hdr.a_flags & A_SEP) ? SEPARATE : 0);    /* separate I & D or not */
 
@@ -256,6 +261,13 @@ vir_bytes *pc;			/* program entry point (initial PC) */
   *bss_bytes  = (vir_bytes) hdr.a_bss;	/* bss size in bytes */
   *tot_bytes  = hdr.a_total;		/* total bytes to allocate for prog */
   *sym_bytes  = hdr.a_syms;		/* symbol table size in bytes */
+  *stk_pages = 0;
+  if (hdr.a_flags & A_SEPSTK) {
+	/* a_syms is the size of the stack space, a_total has no stack */
+	if (hdr.a_syms <= 0 || hdr.a_syms > 0x10000L) return(ENOEXEC);
+	*stk_pages = (unsigned) ((hdr.a_syms + CLICK_SIZE - 1) >> CLICK_SHIFT);
+	*sym_bytes = 0;
+  }
   if (*tot_bytes == 0) return(ENOEXEC);
 
   if (*ft != SEPARATE) {
@@ -269,7 +281,11 @@ vir_bytes *pc;			/* program entry point (initial PC) */
   tc = ((unsigned long) *text_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
   dc = (*data_bytes + *bss_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
   totc = (*tot_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
-  if (dc >= totc) return(ENOEXEC);	/* stack must be at least 1 click */
+  if (*stk_pages != 0) {		/* the stack is in a space of its own */
+	sc = 0;
+	if (dc > totc) return(ENOEXEC);
+  }
+  else if (dc >= totc) return(ENOEXEC);	/* stack must be at least 1 click */
   dvir = (*ft == SEPARATE ? 0 : tc);
   s_vir = dvir + (totc - sc);
   m = size_ok(*ft, tc, dc, sc, dvir, s_vir);
@@ -282,13 +298,15 @@ vir_bytes *pc;			/* program entry point (initial PC) */
 /*===========================================================================*
  *				new_mem					     *
  *===========================================================================*/
-PRIVATE int new_mem(sh_mp, text_bytes, data_bytes,bss_bytes,stk_bytes,tot_bytes)
+PRIVATE int new_mem(sh_mp, text_bytes, data_bytes,bss_bytes,stk_bytes,tot_bytes,
+								stk_pages)
 struct mproc *sh_mp;		/* text can be shared with this process */
 phys_bytes text_bytes;		/* text segment size in bytes */
 vir_bytes data_bytes;		/* size of initialized data in bytes */
 vir_bytes bss_bytes;		/* size of bss in bytes */
 vir_bytes stk_bytes;		/* size of initial stack segment in bytes */
 phys_bytes tot_bytes;		/* total memory to allocate, including gap */
+unsigned stk_pages;		/* a stack space of its own, in pages, or 0 */
 {
 /* Allocate new memory and release the old memory.  Change the map and report
  * the new map to the kernel.  Zero the new core image's bss, gap and stack.
@@ -296,7 +314,7 @@ phys_bytes tot_bytes;		/* total memory to allocate, including gap */
 
   register struct mproc *rmp;
   vir_clicks text_clicks, data_clicks, gap_clicks, stack_clicks, tot_clicks;
-  phys_clicks new_base;
+  phys_clicks new_base, sstk_base = 0;
   static char zero[1024];		/* used to zero bss */
   phys_bytes bytes, base, count, bss_offset;
 
@@ -316,6 +334,7 @@ phys_bytes tot_bytes;		/* total memory to allocate, including gap */
   text_clicks = ((unsigned long) text_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
   data_clicks = (data_bytes + bss_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
   stack_clicks = (stk_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
+  if (stk_pages != 0) stack_clicks = 0;	/* the arguments go to the stack space */
   tot_clicks = (tot_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
   gap_clicks = tot_clicks - data_clicks - stack_clicks;
   if ( (int) gap_clicks < 0) return(ENOMEM);
@@ -323,6 +342,15 @@ phys_bytes tot_bytes;		/* total memory to allocate, including gap */
   /* Try to allocate memory for the new process. */
   new_base = alloc_mem(text_clicks + tot_clicks);
   if (new_base == NO_MEM) return(ENOMEM);
+#if (CHIP == STACKETTE)
+  if (stk_pages != 0) {
+	if (stk_bytes > ((phys_bytes) stk_pages << CLICK_SHIFT) ||
+	    (sstk_base = alloc_mem((phys_clicks) stk_pages)) == NO_MEM) {
+		free_mem(new_base, text_clicks + tot_clicks);
+		return(ENOMEM);
+	}
+  }
+#endif
 
   /* We've got memory for the new core image.  Release the old one. */
   rmp = mp;
@@ -366,6 +394,11 @@ phys_bytes tot_bytes;		/* total memory to allocate, including gap */
 	free_pool(rmp);
 	sys_winset(who, 0, 0, 0, 0, 0);
   }
+  /* the stack space of the old image is gone, the new one may have one */
+  free_sstk(rmp);
+  rmp->mp_sbase = sstk_base;
+  rmp->mp_slen = stk_pages;
+  sys_stkset(who, sstk_base, stk_pages);
 #endif
 
   /* The old memory may have been swapped out, but the new memory is real. */
@@ -387,6 +420,20 @@ phys_bytes tot_bytes;		/* total memory to allocate, including gap */
 	base += count;
 	bytes -= count;
   }
+#if (CHIP == STACKETTE)
+  /* the stack space */
+  base = (phys_bytes) sstk_base << CLICK_SHIFT;
+  bytes = (phys_bytes) stk_pages << CLICK_SHIFT;
+  while (bytes > 0) {
+	count = MIN(bytes, (phys_bytes) sizeof(zero));
+	if (sys_copy(MM_PROC_NR, D, (phys_bytes) zero,
+						ABS, 0, base, count) != OK) {
+		panic("new_mem can't zero the stack space", NO_NUM);
+	}
+	base += count;
+	bytes -= count;
+  }
+#endif
   return(OK);
 }
 

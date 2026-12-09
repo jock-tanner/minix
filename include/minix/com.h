@@ -136,6 +136,8 @@
 #	define SYS_PUTS      20	/* fcn code for sys_puts(count, buf) */
 #	define SYS_FINDPROC  21	/* fcn code for sys_findproc(name, &task_nr,
 				   flags) */
+#	define SYS_STKSET    23	/* fcn code for sys_stkset(proc, base, len, keep):
+				 * the separate stack space of a process */
 #	define SYS_WINSET    22	/* fcn code for sys_winset(proc, pool, len,
 				   wbase, wn, keep): stackette data window */
 

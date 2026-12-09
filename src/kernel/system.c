@@ -146,6 +146,9 @@ FORWARD _PROTOTYPE( int do_endsig, (message *m_ptr) );
 FORWARD _PROTOTYPE( int do_times, (message *m_ptr) );
 FORWARD _PROTOTYPE( int do_trace, (message *m_ptr) );
 FORWARD _PROTOTYPE( int do_umap, (message *m_ptr) );
+#if (CHIP == STACKETTE)
+FORWARD _PROTOTYPE( int do_stkset, (message *m_ptr) );
+#endif
 FORWARD _PROTOTYPE( int do_xit, (message *m_ptr) );
 FORWARD _PROTOTYPE( int do_vcopy, (message *m_ptr) );
 FORWARD _PROTOTYPE( int do_getmap, (message *m_ptr) );
@@ -171,6 +174,7 @@ PUBLIC void sys_task()
 	    case SYS_NEWMAP:	r = do_newmap(&m);	break;
 #if (CHIP == STACKETTE)
 	    case SYS_WINSET:	r = do_winset(&m);	break;
+	    case SYS_STKSET:	r = do_stkset(&m);	break;
 #endif
 	    case SYS_GETMAP:	r = do_getmap(&m);	break;
 	    case SYS_EXEC:	r = do_exec(&m);	break;
@@ -290,6 +294,29 @@ message *m_ptr;
   return(OK);
 }
 #endif
+
+/*===========================================================================*
+ *				do_stkset				     *
+ *===========================================================================*/
+PRIVATE int do_stkset(m_ptr)
+message *m_ptr;
+{
+/* Handle sys_stkset(): MM gives a process the block of its stack space (m1_i2,
+ * m1_i3: its first page and its length in pages, 0 for none). It is mapped at
+ * the top of the parameter stack space (loadmap()), the pages below refuse
+ * every access.
+ */
+  register struct proc *rp;
+  int k = m_ptr->PROC1;
+
+  if (!isokprocn(k)) return(E_BAD_PROC);
+  rp = proc_addr(k);
+  rp->p_sbase = m_ptr->m1_i2;
+  rp->p_slen = m_ptr->m1_i3;
+  if (rp->p_slen > 16) rp->p_slen = 0;
+  win_changed(rp);
+  return(OK);
+}
 
 /*===========================================================================*
  *				do_newmap				     *
@@ -1227,6 +1254,14 @@ vir_bytes bytes;		/* # of bytes to be copied */
    * the area is computed in a long.
    */
   if (bytes <= 0) return( (phys_bytes) 0);
+  if (seg == S && rp->p_slen != 0) {
+	/* the separate stack space: its pages are the top ones of the 64K */
+	unsigned long lo = (unsigned long) (16 - rp->p_slen) << CLICK_SHIFT;
+	unsigned long hi = (unsigned long) vir_addr + bytes;
+
+	if (vir_addr < lo || hi > 0x10000L) return( (phys_bytes) 0 );
+	return(phys_make(rp->p_sbase, 0) + (vir_addr - lo));
+  }
   if (seg != T) seg = D;
   if (seg == D && rp->p_wn != 0) {
 	/* a range that touches the window: the pages it shows, which have to

@@ -33,6 +33,8 @@ struct proc {
   unsigned p_plen;		/* its length in pages, 0 for none */
   unsigned p_wbase;		/* the first page of the window in the data space */
   unsigned p_wn;		/* the pages of the window, 0 for none */
+  phys_clicks p_sbase;		/* the separate stack space: first page */
+  unsigned p_slen;		/* its length in pages, 0 if the stack is in the data space */
   unsigned p_win[WIN_MAX];	/* what each of them shows: a page of the pool,
 				 * or WIN_OWN for the own page of the process */
 #endif

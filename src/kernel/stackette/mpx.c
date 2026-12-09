@@ -60,6 +60,12 @@ vir_bytes addr;
   struct mem_map *mp = &rp->p_map[D];
   unsigned vc = addr >> PAGE_SHIFT;
 
+  if (rp->p_slen != 0) {
+	/* a separate stack space: the words of the parameter stack are in it */
+	if ((addr & 1) != 0 || vc < 16 - rp->p_slen) return((unsigned *) NULL);
+	return(window(WIN_USER, rp->p_sbase + (vc - (16 - rp->p_slen))) +
+					((addr & (PAGE_SIZE - 1)) >> 1));
+  }
   if ((addr & 1) != 0 || vc < mp->mem_vir || vc - mp->mem_vir >= mp->mem_len)
 	return((unsigned *) NULL);
   return(window(WIN_USER, mp->mem_phys + (vc - mp->mem_vir)) +
@@ -242,6 +248,11 @@ struct proc *rp;
   seqw(pstack, phys, n);
   fillw(data + n, NOMEM_PAGE, 16 - n);
   fillw(pstack + n, NOMEM_PAGE, 16 - n);
+  if (rp->p_slen != 0) {
+	/* a stack space of its own, at the top; the rest refuses every access */
+	fillw(pstack, NOMEM_PAGE, 16 - rp->p_slen);
+	seqw(pstack + 16 - rp->p_slen, rp->p_sbase, rp->p_slen);
+  }
   for (i = 0; i < rp->p_wn; i++)
 	if (rp->p_win[i] != WIN_OWN)
 		data[rp->p_wbase + i] = rp->p_pool + rp->p_win[i];

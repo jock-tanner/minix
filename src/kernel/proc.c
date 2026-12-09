@@ -35,7 +35,14 @@ FORWARD _PROTOTYPE( void cp_mess, (int src, struct proc *src_p, message *src_m,
 		struct proc *dst_p, message *dst_m) );
 #endif
 
-#if (CHIP == INTEL || CHIP == STACKETTE)
+#if (CHIP == STACKETTE)
+/* A message is in the data space or in the stack space of its process: the
+ * trap that sent or received it says which (p_msgseg, D or S).
+ */
+#define CopyMess(s,sp,sm,dp,dm) cp_mess_seg(s, sp, (vir_bytes)sm, dp, (vir_bytes)dm)
+#endif
+
+#if (CHIP == INTEL)
 #define CopyMess(s,sp,sm,dp,dm) \
 	cp_mess(s, (sp)->p_map[D].mem_phys, (vir_bytes)sm, (dp)->p_map[D].mem_phys, (vir_bytes)dm)
 #endif
@@ -130,6 +137,14 @@ message *m_ptr;			/* pointer to message */
   /* Check for bad system call parameters. */
   if (!isoksrc_dest(src_dest)) return(E_BAD_DEST);
   rp = proc_ptr;
+#if (CHIP == STACKETTE)
+  if (function >= MSG_STK) {
+	rp->p_msgseg = S;
+	function -= MSG_STK;
+  } else {
+	rp->p_msgseg = D;
+  }
+#endif
 
   if (isuserp(rp) && function != BOTH) return(E_NO_PERM);
   
@@ -169,6 +184,10 @@ message *m_ptr;			/* pointer to message buffer */
   dest_ptr = proc_addr(dest);	/* pointer to destination's proc entry */
   if (isemptyp(dest_ptr)) return(E_BAD_DEST);	/* dead dest */
 
+#if (CHIP == STACKETTE)
+  if (umap(caller_ptr, caller_ptr->p_msgseg, (vir_bytes) m_ptr, MESS_SIZE) == 0)
+	return(EFAULT);
+#else
 #if ALLOW_GAP_MESSAGES
   /* This check allows a message to be anywhere in data or stack or gap. 
    * It will have to be made more elaborate later for machines which
@@ -188,6 +207,8 @@ message *m_ptr;			/* pointer to message buffer */
   if (vhi < vlo ||
       vhi - caller_ptr->p_map[D].mem_vir >= caller_ptr->p_map[D].mem_len)
 	return(EFAULT);
+#endif
+
 #endif
 
   /* Check for deadlock by 'caller_ptr' and 'dest' sending to each other. */
@@ -456,6 +477,9 @@ message *m_ptr;			/* pointer to message buffer */
   int result;
 
   switching = TRUE;
+#if (CHIP == STACKETTE)
+  caller_ptr->p_msgseg = D;
+#endif
   result = mini_send(caller_ptr, dest, m_ptr);
   switching = FALSE;
   return(result);

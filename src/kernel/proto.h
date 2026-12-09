@@ -295,6 +295,8 @@ _PROTOTYPE( int wdeth_probe, (struct dpeth *dep)			);
 _PROTOTYPE( void restart, (void)					);
 _PROTOTYPE( void idle_task, (void)					);
 /* stackette/klib.c */
+_PROTOTYPE( void cp_mess_seg, (int src, struct proc *sp, vir_bytes sm,
+		struct proc *dp, vir_bytes dm)				);
 _PROTOTYPE( void cp_mess, (int src, phys_clicks src_clicks, vir_bytes src_offset,
 		phys_clicks dst_clicks, vir_bytes dst_offset)		);
 _PROTOTYPE( void phys_copy, (phys_bytes source, phys_bytes dest,

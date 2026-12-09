@@ -117,6 +117,27 @@ vir_bytes dst_offset;
 }
 
 /*===========================================================================*
+ *				cp_mess_seg				     *
+ *===========================================================================*/
+PUBLIC void cp_mess_seg(src, sp, sm, dp, dm)
+int src;			/* sender process */
+struct proc *sp, *dp;		/* sender and receiver */
+vir_bytes sm, dm;		/* the message in their spaces, p_msgseg says which */
+{
+/* Copy a message from the data or stack space of one process to the data or
+ * stack space of another and fill in its source field.
+ */
+  phys_bytes s = umap(sp, sp->p_msgseg, sm, (vir_bytes) sizeof(message));
+  phys_bytes d = umap(dp, dp->p_msgseg, dm, (vir_bytes) sizeof(message));
+
+  if (s == 0 || d == 0) return;
+  phys_copy_sys(s, d, (phys_bytes) sizeof(message));
+  SMMU(SP_DATA, WIN_DST) = phys_page(d);
+  ((message *) (WINDOW(WIN_DST) + (((unsigned) d & (PAGE_SIZE - 1)) >> 1)))
+							->m_source = src;
+}
+
+/*===========================================================================*
  *				mem_init				     *
  *===========================================================================*/
 PUBLIC void mem_init()

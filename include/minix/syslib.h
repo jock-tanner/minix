@@ -16,6 +16,7 @@
 _PROTOTYPE( int printf, (const char *_fmt, ...)				);
 _PROTOTYPE( void putk, (int _c)						);
 _PROTOTYPE( int sendrec, (int _src_dest, message *_m_ptr)		);
+_PROTOTYPE( int _sendrec_s, (int _src_dest, message *_m_ptr)		);
 _PROTOTYPE( int _taskcall, (int _who, int _syscallnr, message *_msgptr)	);
 
 /* Minix system library. */

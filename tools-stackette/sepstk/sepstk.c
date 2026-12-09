@@ -1,11 +1,11 @@
 /* sepstk: a program with a stack space of its own (A_SEPSTK).
  *
- * The stack is not in the data space, so nothing here takes the address of a
- * local: the messages are static, and the calls go through _syscall() with
- * them. Prints A (a deep recursion, more than a page of the stack space), B (a
+ * The stack is not in the data space. The messages of the calls are static,
+ * except E: a message that is a local of main(), sent with _sendrec_s().
+ * Prints A (a deep recursion, more than a page of the stack space), B (a
  * fork: the child has a copy of the stack space, the parent's locals do not
  * change), C (the arguments are there), D (a second deep recursion in the
- * child), or the letter in lower case and "sepstk: FAILED" when something is
+ * child), E (a message in the stack space), or the letter in lower case and "sepstk: FAILED" when something is
  * wrong.
  */
 #include <lib.h>
@@ -39,7 +39,8 @@ int main(argc, argv)
 int argc;
 char **argv;
 {
-  int x, pid;
+  int x, pid, r;
+  message lm;
 
   x = 1;
   put(deep(500, 1, 2, 3, 4, 5, 6) == 500 ? 'A' : 'a');
@@ -54,6 +55,9 @@ char **argv;
   (void) _syscall(MM, WAIT, &m);
   put(x == 1 && g_static == 0 ? 'B' : 'b');
   put(argc == 1 ? 'C' : 'c');
+  lm.m_type = GETPID;
+  r = _sendrec_s(MM, &lm);
+  put(r == 0 && lm.m_type > 1 ? 'E' : 'e');
   put('\n');
   m.m1_i1 = 0;
   (void) _syscall(MM, EXIT, &m);

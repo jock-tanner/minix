@@ -65,7 +65,8 @@
 #define ID_TRAP		2
 #define ID_FAULT	3
 
-/* Traps. 1, 2, 3 are the SEND, RECEIVE and BOTH of Minix. */
+/* Traps. 1, 2, 3 are the SEND, RECEIVE and BOTH of Minix, 9, 10, 11 are
+ * the same for a message in the stack space (MSG_STK). */
 #define TRAP_KCALL	4	/* a task asks the system context for a service */
 #define TRAP_OVLCALL	5	/* a call to a function in another overlay */
 #define TRAP_OVLRET	6	/* the return from it */

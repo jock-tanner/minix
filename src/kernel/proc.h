@@ -81,7 +81,10 @@ struct proc {
   unsigned p_pendcount;		/* count of pending and unfinished signals */
 
   char p_name[16];		/* name of the process */
+  int p_msgseg;			/* the space of p_messbuf: D or S */
 };
+
+#define MSG_STK		8	/* with SEND, RECEIVE, BOTH: the message is in the stack space */
 
 /* Guard word for task stacks. */
 #define STACK_GUARD	((reg_t) (sizeof(reg_t) == 2 ? 0xBEEF : 0xDEADBEEF))

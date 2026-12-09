@@ -352,6 +352,9 @@ int n;
   case SEND:
   case RECEIVE:
   case BOTH:
+  case SEND | MSG_STK:
+  case RECEIVE | MSG_STK:
+  case BOTH | MSG_STK:
 	pfp = rp->p_reg.fp;
 	a = uread(rp, pfp);
 	b = uread(rp, pfp + 2);

@@ -24,7 +24,8 @@ cc_dir() {	# dir: every .c file of $LIB/dir
 	d=$1; mkdir -p "$OUT/$d"
 	for f in "$LIB/$d"/*.c; do
 		b=$(basename "$f" .c)
-		if ! (cd "$OUT/$d" && $CC -I"$LIB/$d" -c.o "$f" >/dev/null 2>"$b.err"); then
+		x=; [ "$d/$b" = stackette/spc ] && x=-Vk	# the stack space is a space of its own
+		if ! (cd "$OUT/$d" && $CC $x -I"$LIB/$d" -c.o "$f" >/dev/null 2>"$b.err"); then
 			echo "FAILED: $d/$b.c (see $OUT/$d/$b.err)"; fail=1
 		else rm -f "$OUT/$d/$b.err"; fi
 	done

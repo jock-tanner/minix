@@ -1,29 +1,28 @@
-/* sepstk: a program with a stack space of its own (A_SEPSTK).
+/* sepstk: a program with a stack space of its own (A_SEPSTK), compiled with
+ * -Vk: the locals and the parameters are in the stack space, a pointer to one
+ * is a pointer to the stack space (__stack), and every system call here
+ * takes its messages and buffers from there.
  *
- * The stack is not in the data space. The messages of the calls are static,
- * except E: a message that is a local of main(), sent with _sendrec_s().
  * Prints A (a deep recursion, more than a page of the stack space), B (a
  * fork: the child has a copy of the stack space, the parent's locals do not
  * change), C (the arguments are there), D (a second deep recursion in the
- * child), E (a message in the stack space), or the letter in lower case and "sepstk: FAILED" when something is
- * wrong.
+ * child), E (a message in the stack space), F (fstat into a struct stat on
+ * the stack), G (the path name is in the data space, the result in the
+ * stack space), H (locals of structures, arrays and pointers reach the right
+ * space), or the letter in lower case when something is wrong.
  */
 #include <lib.h>
 #include <unistd.h>
+#include <string.h>
+#include <sys/stat.h>
 #include <minix/spc.h>
 
-static message m;
-
-/* The letters go out from a local with write_s(): its address is the address
- * of a stack space word (the compiler does not know the stack space yet, so
- * the local is a plain int, which it reaches through [pfp+n]).
- */
 static void put(c) int c;
 {
-  int w;
+  char buf[2];
 
-  w = c;
-  (void) write_s(1, &w, 1);
+  buf[0] = c;
+  (void) write_s(1, buf, 1);
 }
 
 static int deep(n, a, b, c, d, e, f)
@@ -38,31 +37,55 @@ int n, a, b, c, d, e, f;
 
 static int g_static;
 
+struct pt { int x; char c; int arr[3]; };
+
+static int fill(p, n)
+struct pt __stack *p;
+int n;
+{
+  int i;
+
+  p->x = n;
+  p->c = 'q';
+  for (i = 0; i < 3; i++) p->arr[i] = n * i;
+  return(p->arr[2]);
+}
+
 int main(argc, argv)
 int argc;
 char **argv;
 {
-  int x, pid, r;
-  message lm;
+  int x, pid, i, sum;
+  message m;
+  struct stat st;
+  struct pt pt, pt2;
+  __stack int *ip;
 
   x = 1;
   put(deep(500, 1, 2, 3, 4, 5, 6) == 500 ? 'A' : 'a');
-  pid = _syscall(MM, FORK, &m);
+  pid = _syscall_s(MM, FORK, &m);
   if (pid == 0) {
 	x = 99;
 	g_static = 7;
 	put(deep(300, 1, 2, 3, 4, 5, 6) == 300 ? 'D' : 'd');
 	m.m1_i1 = 0;
-	(void) _syscall(MM, EXIT, &m);
+	(void) _syscall_s(MM, EXIT, &m);
   }
-  (void) _syscall(MM, WAIT, &m);
+  (void) _syscall_s(MM, WAIT, &m);
   put(x == 1 && g_static == 0 ? 'B' : 'b');
   put(argc == 1 ? 'C' : 'c');
-  lm.m_type = GETPID;
-  r = _sendrec_s(MM, &lm);
-  put(r == 0 && lm.m_type > 1 ? 'E' : 'e');
+  m.m_type = GETPID;
+  put(_sendrec_s(MM, &m) == 0 && m.m_type > 1 ? 'E' : 'e');
+  put(fstat_s(1, &st) == 0 && st.st_mode != 0 ? 'F' : 'f');
+  put(stat_s("/", &st) == 0 && S_ISDIR(st.st_mode) ? 'G' : 'g');
+  pt2.x = 0;
+  sum = fill(&pt, 7);			/* 14 */
+  pt2 = pt;				/* a struct copy within the stack */
+  ip = pt2.arr;
+  for (i = 0; i < 3; i++) sum += *ip++;	/* 0 + 7 + 14 */
+  put(sum == 35 && pt2.c == 'q' && pt2.x == 7 ? 'H' : 'h');
   put('\n');
   m.m1_i1 = 0;
-  (void) _syscall(MM, EXIT, &m);
+  (void) _syscall_s(MM, EXIT, &m);
   return(0);
 }

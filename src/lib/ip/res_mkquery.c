@@ -72,7 +72,8 @@ res_mkquery(op, dname, class, type, data, datalen, newrr, buf, buflen)
 	register dns_hdr_t *hp;
 	register char *cp;
 	register int n;
-	char *dnptrs[10], **dpp, **lastdnptr;
+	static char *dnptrs[10];	/* in the data space */
+	char **dpp, **lastdnptr;
 
 #ifdef DEBUG
 	if (_res.options & RES_DEBUG)

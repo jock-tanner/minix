@@ -9,7 +9,7 @@ char *_ext_str_cvt(struct EXTEND *e, int ndigit, int *decpt, int * sign, int ecv
 static char *
 cvt(long double value, int ndigit, int *decpt, int *sign, int ecvtflag)
 {
-	struct EXTEND e;
+	static struct EXTEND e;	/* in the data space */
 
 	_dbl_ext_cvt(value, &e);
 	return _ext_str_cvt(&e, ndigit, decpt, sign, ecvtflag);

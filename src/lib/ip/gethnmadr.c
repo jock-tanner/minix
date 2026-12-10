@@ -246,7 +246,7 @@ struct hostent *
 gethostbyname(name)
 	_CONST char *name;
 {
-	querybuf_t buf;
+	static querybuf_t buf;	/* in the data space */
 	register _CONST char *cp;
 	int n;
 
@@ -304,9 +304,9 @@ gethostbyaddr(addr, len, type)
 	int len, type;
 {
 	int n;
-	querybuf_t buf;
+	static querybuf_t buf;	/* in the data space */
 	register struct hostent *hp;
-	char qbuf[MAXDNAME];
+	static char qbuf[MAXDNAME];	/* in the data space */
 	
 	if (type != AF_INET)
 		return ((struct hostent *) NULL);

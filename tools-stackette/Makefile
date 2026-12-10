@@ -112,7 +112,7 @@ $(W)/hmtest/hmtest.o: $(TOOLS)/hmtest/hmtest.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<
 	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
-$(W)/sepstk/sepstk.o: CC += -Vk
+$(W)/sepstk/sepstk.o: CC += -Vk -D_ADDRSPACE
 $(W)/sepstk/sepstk.o: $(TOOLS)/sepstk/sepstk.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<

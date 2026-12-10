@@ -13,7 +13,10 @@
 int _doprnt(const char *format, va_list ap, FILE *stream);
 int _doscan(FILE * stream, const char *format, va_list ap);
 char *_i_compute(unsigned long val, int base, char *s, int nrdigits);
-char *_f_print(va_list *ap, int flags, char *s, char c, int precision);
+int _sflush(int c, FILE *stream);
+extern int (*_sflushp)(int c, FILE *stream);
+__stack char *_i_compute_s(unsigned long val, int base, __stack char *s, int nrdigits);
+__stack char *_f_print(va_list __stack *ap, int flags, __stack char *s, char c, int precision);
 void __cleanup(void);
 
 FILE *popen(const char *command, const char *type);
@@ -22,6 +25,8 @@ FILE *fdopen(int fd, const char *mode);
 #ifndef	NOFLOAT
 char *_ecvt(long double value, int ndigit, int *decpt, int *sign);
 char *_fcvt(long double value, int ndigit, int *decpt, int *sign);
+char *_ecvt_ss(long double value, int ndigit, int __stack *decpt, int __stack *sign);
+char *_fcvt_ss(long double value, int ndigit, int __stack *decpt, int __stack *sign);
 #endif	/* NOFLOAT */
 #endif
 

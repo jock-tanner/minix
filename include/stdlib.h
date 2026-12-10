@@ -70,4 +70,29 @@ extern char *optarg;
 extern int optind, opterr, optopt;
 #endif /* _MINIX */
 
+
+#ifdef __stackette
+/* The twins for the stack space: the letters are for the pointer parameters
+ * in order, d for the data space and s for the stack space (ADDRSPACE.md).
+ * For strtol() the first is the space of the string and the second the
+ * space of the variable *endptr is.
+ */
+_PROTOTYPE( int atoi_s, (const __stack char *_nptr) );
+_PROTOTYPE( long atol_s, (const __stack char *_nptr) );
+_PROTOTYPE( double atof_s, (const __stack char *_nptr) );
+_PROTOTYPE( double strtod_sd, (const __stack char *_nptr, __stack char **_endptr) );
+_PROTOTYPE( double strtod_ds, (const char *_nptr, char * __stack *_endptr) );
+_PROTOTYPE( double strtod_ss, (const __stack char *_nptr, __stack char * __stack *_endptr) );
+_PROTOTYPE( long strtol_sd, (const __stack char *_nptr, __stack char **_endptr, int _base) );
+_PROTOTYPE( long strtol_ds, (const char *_nptr, char * __stack *_endptr, int _base) );
+_PROTOTYPE( long strtol_ss, (const __stack char *_nptr, __stack char * __stack *_endptr, int _base) );
+_PROTOTYPE( unsigned long strtoul_sd, (const __stack char *_nptr, __stack char **_endptr, int _base) );
+_PROTOTYPE( unsigned long strtoul_ds, (const char *_nptr, char * __stack *_endptr, int _base) );
+_PROTOTYPE( unsigned long strtoul_ss, (const __stack char *_nptr, __stack char * __stack *_endptr, int _base) );
+#endif
+
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* STDLIB_H */

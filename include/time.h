@@ -70,4 +70,8 @@ _PROTOTYPE( void tzset, (void)						);
 _PROTOTYPE( int stime, (time_t *_top)					);
 #endif
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _TIME_H */

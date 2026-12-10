@@ -9,7 +9,7 @@
 
 int vsscanf(const char *s, const char *format, va_list ap)
 {
-	FILE tmp_stream;
+	static FILE tmp_stream;
 
 	tmp_stream._fd     = -1;
 	tmp_stream._flags  = _IOREAD + _IONBF + _IOREADING;

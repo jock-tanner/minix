@@ -4,8 +4,8 @@
 
 int _fp_hook = 1;
 
-char *
-_f_print(va_list *ap, int flags, char *s, char c, int precision)
+__stack char *
+_f_print(va_list __stack *ap, int flags, __stack char *s, char c, int precision)
 {
 	fprintf(stderr,"cannot print floating point\n");
 	exit(EXIT_FAILURE);

@@ -31,7 +31,7 @@ int printf(const char *fmt, ...)
 	char *p;
 	long i;
 	unsigned long u;
-	char temp[8 * sizeof(long) / 3 + 2];
+	static char temp[8 * sizeof(long) / 3 + 2];
 
 	va_list argp;
 

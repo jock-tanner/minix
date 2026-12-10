@@ -67,7 +67,7 @@ res_init()
 	register FILE *fp;
 	register char *cp, **pp;
 	register int n;
-	char buf[BUFSIZ];
+	static char buf[BUFSIZ];
 	int haveenv = 0;
 	int havesearch = 0;
 	struct servent* servent;

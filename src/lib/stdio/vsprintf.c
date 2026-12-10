@@ -6,13 +6,14 @@
 #include	<stdio.h>
 #include	<stdarg.h>
 #include	<limits.h>
+#include	<string.h>
 #include	"loc_incl.h"
 
 int
 vsnprintf(char *s, size_t n, const char *format, va_list arg)
 {
 	int retval;
-	FILE tmp_stream;
+	static FILE tmp_stream;	/* in the data space */
 
 	tmp_stream._fd     = -1;
 	tmp_stream._flags  = _IOWRITE + _IONBF + _IOWRITING;

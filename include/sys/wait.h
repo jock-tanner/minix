@@ -37,4 +37,8 @@
 _PROTOTYPE( pid_t wait, (int *_stat_loc)			   	   );
 _PROTOTYPE( pid_t waitpid, (pid_t _pid, int *_stat_loc, int _options)	   );
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _WAIT_H */

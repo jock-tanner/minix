@@ -26,7 +26,13 @@ int _dup2(int oldd, int newd);		/* not present in System 5 */
 int _execl(const char *name, const char *_arg, ... );
 pid_t _fork(void);
 int _pipe(int fildes[2]);
+#ifdef __stackette
+int _pipe_s(int __stack *fildes);
+#endif
 pid_t _wait(wait_arg *status);
+#ifdef __stackette
+pid_t _wait_s(wait_arg __stack *status);
+#endif
 void _exit(int status);
 #endif
 

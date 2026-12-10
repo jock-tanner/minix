@@ -86,7 +86,7 @@ res_query(name, class, type, answer, anslen)
 	u_char *answer;		/* buffer to put answer */
 	int anslen;		/* size of answer buffer */
 {
-	char buf[MAXPACKET];
+	static char buf[MAXPACKET];	/* in the data space */
 	dns_hdr_t *hp;
 	int n;
 
@@ -237,7 +237,7 @@ res_querydomain(name, domain, class, type, answer, anslen)
 	u_char *answer;		/* buffer to put answer */
 	int anslen;		/* size of answer */
 {
-	char nbuf[2*MAXDNAME+2];
+	static char nbuf[2*MAXDNAME+2];	/* in the data space */
 	char *longname = nbuf;
 	int n;
 
@@ -271,7 +271,7 @@ hostalias(name)
 	register char *C1, *C2;
 	FILE *fp;
 	char *file;
-	char buf[BUFSIZ];
+	static char buf[BUFSIZ];
 	static char abuf[MAXDNAME];
 
 	file = getenv("HOSTALIASES");

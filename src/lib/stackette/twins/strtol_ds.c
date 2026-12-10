@@ -1,0 +1,13 @@
+#include <lib.h>
+#include <ctype.h>
+#include <limits.h>
+#include <stdlib.h>
+#include <minix/spc.h>
+
+#define between(a, c, z)  ((unsigned) ((c) - (a)) <= (unsigned) ((z) - (a)))
+
+#define F_strtol
+#define QS __data
+#define QE __stack
+#define SFX _ds
+#include "../spnum2.h"

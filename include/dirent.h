@@ -63,4 +63,8 @@ _PROTOTYPE( int seekdir, (DIR *_dirp, off_t _loc)			);
 _PROTOTYPE( off_t telldir, (DIR *_dirp)					);
 #endif
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _DIRENT_H */

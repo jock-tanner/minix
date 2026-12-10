@@ -204,4 +204,8 @@ struct winsize
 };
 #endif /* _MINIX */
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _TERMIOS_H */

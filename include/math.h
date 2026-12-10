@@ -36,4 +36,9 @@ _PROTOTYPE( double sqrt,  (double _x)					);
 _PROTOTYPE( double tan,   (double _x)					);
 _PROTOTYPE( double tanh,  (double _x)					);
 
+#ifdef __stackette
+_PROTOTYPE( double frexp_s, (double _x, int __stack *_exp)		);
+_PROTOTYPE( double modf_s,  (double _x, double __stack *_iptr)		);
+#endif
+
 #endif /* _MATH_H */

@@ -9,8 +9,8 @@
 #include	"../stdio/loc_incl.h"
 int _fp_hook = 1;
 
-static char *
-_pfloat(long double r, register char *s, int n, int flags)
+static __stack char *
+_pfloat(long double r, register __stack char *s, int n, int flags)
 {
 	register char *s1;
 	int sign, dp;
@@ -42,8 +42,8 @@ _pfloat(long double r, register char *s, int n, int flags)
 	return s;
 }
 
-static char *
-_pscien(long double r, register char *s, int n, int flags)
+static __stack char *
+_pscien(long double r, register __stack char *s, int n, int flags)
 {
 	int sign, dp; 
 	register char *s1;
@@ -82,11 +82,12 @@ _pscien(long double r, register char *s, int n, int flags)
 #define	LOW_EXP			-4
 #define	USE_EXP(exp, ndigits)	(((exp) < LOW_EXP + 1) || (exp >= ndigits + 1))
 
-static char *
-_gcvt(long double value, int ndigit, char *s, int flags)
+static __stack char *
+_gcvt(long double value, int ndigit, __stack char *s, int flags)
 {
 	int sign, dp;
-	register char *s1, *s2;
+	register char *s1;
+	register __stack char *s2;
 	register int i;
 	register int nndigit = ndigit;
 
@@ -147,10 +148,10 @@ _gcvt(long double value, int ndigit, char *s, int flags)
 	return s;
 }
 
-char *
-_f_print(va_list *ap, int flags, char *s, char c, int precision)
+__stack char *
+_f_print(va_list __stack *ap, int flags, __stack char *s, char c, int precision)
 {
-	register char *old_s = s;
+	register __stack char *old_s = s;
 	long double ld_val;
 
 	if (flags & FL_LONGDOUBLE) ld_val = va_arg(*ap, long double);
@@ -188,7 +189,7 @@ double _ext_dbl_cvt(struct EXTEND *e);
 double
 strtod(const char *p, char **pp)
 {
-	struct EXTEND e;
+	static struct EXTEND e;	/* in the data space */
 
 	_str_ext_cvt(p, pp, &e);
 	return _ext_dbl_cvt(&e);

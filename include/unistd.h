@@ -144,4 +144,8 @@ _PROTOTYPE( int fttyslot, (int _fd)					);
 _PROTOTYPE( char *crypt, (const char *_key, const char *_salt)		);
 #endif
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _UNISTD_H */

@@ -18,7 +18,7 @@
 #include <limits.h>
 #include <string.h>
 
-static int addpath(const char *path, char **ap, const char *entry)
+static int addpath(const char *path, char * __stack *ap, const char *entry)
 /* Add the name of a directory entry at the front of the path being built.
  * Note that the result always starts with a slash.
  */

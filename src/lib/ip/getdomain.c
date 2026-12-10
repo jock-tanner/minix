@@ -9,7 +9,7 @@
 
 int getdomainname(char *domain, size_t size)
 {
-	char nodename[256];
+	static char nodename[256];
 	char *dot;
 
 	if (gethostname(nodename, sizeof(nodename)) < 0)

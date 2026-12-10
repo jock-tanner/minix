@@ -171,6 +171,6 @@ struct sigcontext {
 #define SC_NOREGLOCALS	4	/* nonzero when registers are not to be
 					saved and restored */
 
-_PROTOTYPE( int sigreturn, (struct sigcontext *_scp)			);
+_PROTOTYPE( int sigreturn, (struct sigcontext __stack *_scp)		);
 
 #endif /* _SIGCONTEXT_H */

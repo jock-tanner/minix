@@ -56,4 +56,56 @@ _PROTOTYPE( int strncasecmp, (const char *_s1, const char *_s2,
 _PROTOTYPE( size_t strnlen, (const char *_s, size_t _n)			);
 #endif
 
+
+#ifdef __stackette
+/* The twins for pointers in the stack space: one letter for each pointer
+ * parameter, d for the data space and s for the stack space; cemcom calls
+ * them by itself (ADDRSPACE.md).
+ */
+_PROTOTYPE( size_t strlen_s, (const __stack char *_s) );
+_PROTOTYPE( __stack char * strchr_s, (const __stack char *_s, int _c) );
+_PROTOTYPE( __stack char * strrchr_s, (const __stack char *_s, int _c) );
+_PROTOTYPE( void __stack * memchr_s, (const __stack void *_s, int _c, size_t _n) );
+_PROTOTYPE( void __stack * memset_s, (__stack void *_s, int _c, size_t _n) );
+_PROTOTYPE( __stack char * strcpy_sd, (__stack char *_s1, const char *_s2) );
+_PROTOTYPE( char * strcpy_ds, (char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strcpy_ss, (__stack char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strncpy_sd, (__stack char *_s1, const char *_s2, size_t _n) );
+_PROTOTYPE( char * strncpy_ds, (char *_s1, const __stack char *_s2, size_t _n) );
+_PROTOTYPE( __stack char * strncpy_ss, (__stack char *_s1, const __stack char *_s2, size_t _n) );
+_PROTOTYPE( __stack char * strcat_sd, (__stack char *_s1, const char *_s2) );
+_PROTOTYPE( char * strcat_ds, (char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strcat_ss, (__stack char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strncat_sd, (__stack char *_s1, const char *_s2, size_t _n) );
+_PROTOTYPE( char * strncat_ds, (char *_s1, const __stack char *_s2, size_t _n) );
+_PROTOTYPE( __stack char * strncat_ss, (__stack char *_s1, const __stack char *_s2, size_t _n) );
+_PROTOTYPE( int strcmp_sd, (const __stack char *_s1, const char *_s2) );
+_PROTOTYPE( int strcmp_ds, (const char *_s1, const __stack char *_s2) );
+_PROTOTYPE( int strcmp_ss, (const __stack char *_s1, const __stack char *_s2) );
+_PROTOTYPE( int strncmp_sd, (const __stack char *_s1, const char *_s2, size_t _n) );
+_PROTOTYPE( int strncmp_ds, (const char *_s1, const __stack char *_s2, size_t _n) );
+_PROTOTYPE( int strncmp_ss, (const __stack char *_s1, const __stack char *_s2, size_t _n) );
+_PROTOTYPE( __stack void * memcpy_sd, (__stack void *_s1, const void *_s2, size_t _n) );
+_PROTOTYPE( void * memcpy_ds, (void *_s1, const __stack void *_s2, size_t _n) );
+_PROTOTYPE( __stack void * memcpy_ss, (__stack void *_s1, const __stack void *_s2, size_t _n) );
+_PROTOTYPE( __stack void * memmove_sd, (__stack void *_s1, const void *_s2, size_t _n) );
+_PROTOTYPE( void * memmove_ds, (void *_s1, const __stack void *_s2, size_t _n) );
+_PROTOTYPE( __stack void * memmove_ss, (__stack void *_s1, const __stack void *_s2, size_t _n) );
+_PROTOTYPE( int memcmp_sd, (const __stack void *_s1, const void *_s2, size_t _n) );
+_PROTOTYPE( int memcmp_ds, (const void *_s1, const __stack void *_s2, size_t _n) );
+_PROTOTYPE( int memcmp_ss, (const __stack void *_s1, const __stack void *_s2, size_t _n) );
+_PROTOTYPE( __stack char * strstr_sd, (const __stack char *_s1, const char *_s2) );
+_PROTOTYPE( char * strstr_ds, (const char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strstr_ss, (const __stack char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strpbrk_sd, (const __stack char *_s1, const char *_s2) );
+_PROTOTYPE( char * strpbrk_ds, (const char *_s1, const __stack char *_s2) );
+_PROTOTYPE( __stack char * strpbrk_ss, (const __stack char *_s1, const __stack char *_s2) );
+_PROTOTYPE( size_t strspn_sd, (const __stack char *_s1, const char *_s2) );
+_PROTOTYPE( size_t strspn_ds, (const char *_s1, const __stack char *_s2) );
+_PROTOTYPE( size_t strspn_ss, (const __stack char *_s1, const __stack char *_s2) );
+_PROTOTYPE( size_t strcspn_sd, (const __stack char *_s1, const char *_s2) );
+_PROTOTYPE( size_t strcspn_ds, (const char *_s1, const __stack char *_s2) );
+_PROTOTYPE( size_t strcspn_ss, (const __stack char *_s1, const __stack char *_s2) );
+#endif
+
 #endif /* _STRING_H */

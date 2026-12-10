@@ -30,7 +30,7 @@ mul_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
 	unsigned short	mc[4];
 	unsigned short	result[8];	/* result */
 
-	register unsigned short *pres;
+	register __stack unsigned short *pres;
 
 	/* first save the sign (XOR)			*/
 	e3->sign = e1->sign ^ e2->sign;
@@ -99,7 +99,7 @@ add_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
 	/*	Add two extended numbers e1 and e2, and put the result
 		in e3
 	*/
-	struct EXTEND ce2;
+	static struct EXTEND ce2;
 	int diff;
 
 	if ((e2->m1 | e2->m2) == 0L) {
@@ -172,7 +172,7 @@ add_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
 static int
 cmp_ext(struct EXTEND *e1, struct EXTEND *e2)
 {
-        struct EXTEND tmp; 
+        static struct EXTEND tmp; 
          
         e2->sign = ! e2->sign; 
         add_ext(e1, e2, &tmp);  
@@ -440,7 +440,7 @@ add_exponent(struct EXTEND *e, int exp)
 {
 	int neg = exp < 0;
 	int divsz, modsz;
-	struct EXTEND x;
+	static struct EXTEND x;
 
 	if (neg) exp = -exp;
 	divsz = exp / TP;
@@ -482,7 +482,7 @@ _str_ext_cvt(const char *s, char **ss, struct EXTEND *e)
 		if (c == '.') continue;
 		digitseen = 1;
 		if (e->m1 <= (unsigned long)(0xFFFFFFFF)/10) {
-			struct mantissa	a1;
+			static struct mantissa	a1;
 
 			a1 = e->mantissa;
 			b64_sft(&(e->mantissa), -3);
@@ -542,7 +542,9 @@ _str_ext_cvt(const char *s, char **ss, struct EXTEND *e)
 static
 ten_mult(struct EXTEND *e)
 {
-	struct EXTEND e1 = *e;
+	static struct EXTEND e1;
+
+	e1 = *e;
 
 	e1.exp++;
 	e->exp += 3;
@@ -558,7 +560,7 @@ _ext_str_cvt(struct EXTEND *e, int ndigit, int *decpt, int *sign, int ecvtflag)
 	/*	Like cvt(), but for extended precision */
 
 	static char buf[NDIGITS+1];
-	struct EXTEND m;
+	static struct EXTEND m;
 	register char *p = buf;
 	register char *pe;
 	int findex = 0;
@@ -622,14 +624,14 @@ _ext_str_cvt(struct EXTEND *e, int ndigit, int *decpt, int *sign, int ecvtflag)
 	m.m1 = 0xA0000000;
 	m.m2 = 0;
 	while (p <= pe) {
-		struct EXTEND oneminm;
+		static struct EXTEND oneminm;
 
 		if (p - pe > NSIGNIFICANT) {
 			findex = 0;
 			e->m1 = 0;
 		}
 		if (findex) {
-			struct EXTEND tc, oldtc;
+			static struct EXTEND tc, oldtc;
 			int count = 0;
 
 			oldtc.exp = 0;
@@ -653,7 +655,7 @@ _ext_str_cvt(struct EXTEND *e, int ndigit, int *decpt, int *sign, int ecvtflag)
 			add_ext(&ten_powers[0], &m, &oneminm);
 			m.sign = 0;
 			if (e->exp >= 0) {
-				struct EXTEND x;
+				static struct EXTEND x;
 
 				x.m2 = 0; x.exp = e->exp;
 				x.sign = 1;

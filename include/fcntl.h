@@ -65,4 +65,8 @@ _PROTOTYPE( int creat, (const char *_path, Mode_t _mode)		);
 _PROTOTYPE( int fcntl, (int _filedes, int _cmd, ...)	  		);
 _PROTOTYPE( int open,  (const char *_path, int _oflag, ...) 		);
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _FCNTL_H */

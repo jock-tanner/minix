@@ -109,4 +109,8 @@ _PROTOTYPE( int sigprocmask,
 _PROTOTYPE( int sigsuspend, (const sigset_t *_sigmask)			);
 #endif
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _SIGNAL_H */

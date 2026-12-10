@@ -157,10 +157,10 @@ static long regsize;		/* Code size. */
 
 /* Forward declarations for regcomp()'s friends.
  */
-static char *reg(int paren, int *flagp);
-static char *regbranch(int *flagp);
-static char *regpiece(int *flagp);
-static char *regatom(int *flagp);
+static char *reg(int paren, int __stack *flagp);
+static char *regbranch(int __stack *flagp);
+static char *regpiece(int __stack *flagp);
+static char *regatom(int __stack *flagp);
 static char *regnode(int op);
 static char *regnext(char *p);
 static void regc(int b);
@@ -264,7 +264,7 @@ char *exp;
  */
 static char *reg(paren, flagp)
 int paren;			/* Parenthesized? */
-int *flagp;
+int __stack *flagp;
 {
   register char *ret;
   register char *br;
@@ -329,7 +329,7 @@ int *flagp;
  * Implements the concatenation operator.
  */
 static char *regbranch(flagp)
-int *flagp;
+int __stack *flagp;
 {
   register char *ret;
   register char *chain;
@@ -366,7 +366,7 @@ int *flagp;
  * endmarker role is not redundant.
  */
 static char *regpiece(flagp)
-int *flagp;
+int __stack *flagp;
 {
   register char *ret;
   register char op;
@@ -425,7 +425,7 @@ int *flagp;
  * separate node; the code is simpler that way and it's not worth fixing.
  */
 static char *regatom(flagp)
-int *flagp;
+int __stack *flagp;
 {
   register char *ret;
   int flags;

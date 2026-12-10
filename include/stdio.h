@@ -25,6 +25,12 @@ typedef struct __iobuf {
 	unsigned char	*_ptr;
 } FILE;
 
+#ifdef _ADDRSPACE
+#define _VA_LIST __stack char *	/* the arguments are in the stack space */
+#else
+#define _VA_LIST char *
+#endif
+
 #define	_IOFBF		0x000
 #define	_IOREAD		0x001
 #define	_IOWRITE	0x002
@@ -83,18 +89,25 @@ _PROTOTYPE( int setvbuf,
 		(FILE *_stream, char *_buf, int _mode, size_t _size)	);
 _PROTOTYPE( int fprintf, (FILE *_stream, const char *_format, ...)	);
 _PROTOTYPE( int printf, (const char *_format, ...)			);
+#ifdef __stackette
+/* The destination in the stack space (see ADDRSPACE.md). */
+_PROTOTYPE( int sprintf_sd, (__stack char *_s, const char *_format, ...) );
+_PROTOTYPE( int vsprintf_sd, (__stack char *_s, const char *_format, _VA_LIST _arg) );
+_PROTOTYPE( int snprintf_sd, (__stack char *_s, size_t _n, const char *_format, ...) );
+_PROTOTYPE( int vsnprintf_sd, (__stack char *_s, size_t _n, const char *_format, _VA_LIST _arg) );
+#endif
 _PROTOTYPE( int sprintf, (char *_s, const char *_format, ...)		);
 _PROTOTYPE( int vfprintf,
-		(FILE *_stream, const char *_format, char *_arg)	);
-_PROTOTYPE( int vprintf, (const char *_format, char *_arg)		);
-_PROTOTYPE( int vsprintf, (char *_s, const char *_format, char *_arg)	);
+		(FILE *_stream, const char *_format, _VA_LIST _arg)	);
+_PROTOTYPE( int vprintf, (const char *_format, _VA_LIST _arg)		);
+_PROTOTYPE( int vsprintf, (char *_s, const char *_format, _VA_LIST _arg)	);
 _PROTOTYPE( int fscanf, (FILE *_stream, const char *_format, ...)	);
 _PROTOTYPE( int scanf, (const char *_format, ...)			);
 _PROTOTYPE( int sscanf, (const char *_s, const char *_format, ...)	);
 #define vfscanf _doscan
-_PROTOTYPE( int vfscanf, (FILE *_stream, const char *_format, char *_arg));
-_PROTOTYPE( int vscanf, (const char *_format, char *_arg)		);
-_PROTOTYPE( int vsscanf, (const char *_s, const char *_format, char *_arg));
+_PROTOTYPE( int vfscanf, (FILE *_stream, const char *_format, _VA_LIST _arg));
+_PROTOTYPE( int vscanf, (const char *_format, _VA_LIST _arg)		);
+_PROTOTYPE( int vsscanf, (const char *_s, const char *_format, _VA_LIST _arg));
 _PROTOTYPE( int fgetc, (FILE *_stream)					);
 _PROTOTYPE( char *fgets, (char *_s, int _n, FILE *_stream)		);
 _PROTOTYPE( int fputc, (int _c, FILE *_stream)				);
@@ -147,7 +160,11 @@ _PROTOTYPE(FILE *popen, (const char *_command, const char *_type));
 _PROTOTYPE(int pclose, (FILE *_stream));
 _PROTOTYPE(int snprintf, (char *_s, size_t _n, const char *_format, ...));
 _PROTOTYPE(int vsnprintf, (char *_s, size_t _n, const char *_format,
-							char *_arg)	);
+							_VA_LIST _arg)	);
+#endif
+
+#ifdef __stackette
+#include <minix/twins.h>
 #endif
 
 #endif /* _STDIO_H */

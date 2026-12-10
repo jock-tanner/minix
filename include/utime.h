@@ -15,4 +15,8 @@ struct utimbuf {
 /* Function Prototypes. */
 _PROTOTYPE( int utime, (const char *_path, const struct utimbuf *_times)     );
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _UTIME_H */

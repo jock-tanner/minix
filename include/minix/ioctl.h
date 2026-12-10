@@ -40,5 +40,8 @@
 #endif
 
 int ioctl(int _fd, int _request, void *_data);
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
 
 #endif /* _M_IOCTL_H */

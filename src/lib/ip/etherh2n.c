@@ -14,7 +14,7 @@ char *hostname;
 struct ether_addr *e;
 {
 	FILE *etherf;
-	char b[256], hn[256];
+	static char b[256], hn[256];	/* in the data space */
 
 	etherf= fopen(_PATH_ETHERS, "r");
 	if (etherf == NULL)

@@ -22,4 +22,8 @@ struct tms {
 
 _PROTOTYPE( clock_t times, (struct tms *_buffer)			);
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _TIMES_H */

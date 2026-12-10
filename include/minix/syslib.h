@@ -16,8 +16,11 @@
 _PROTOTYPE( int printf, (const char *_fmt, ...)				);
 _PROTOTYPE( void putk, (int _c)						);
 _PROTOTYPE( int sendrec, (int _src_dest, message *_m_ptr)		);
-_PROTOTYPE( int _sendrec_s, (int _src_dest, message *_m_ptr)		);
 _PROTOTYPE( int _taskcall, (int _who, int _syscallnr, message *_msgptr)	);
+#ifdef __stackette
+_PROTOTYPE( int _sendrec_s, (int _src_dest, message __stack *_m_ptr)	);
+_PROTOTYPE( int _taskcall_s, (int _who, int _syscallnr, message __stack *_msgptr) );
+#endif
 
 /* Minix system library. */
 _PROTOTYPE( int receive, (int _src, message *_m_ptr)			);

@@ -102,7 +102,7 @@ parseZoneName(register char *buf, register const char *p)
 }
 
 static const char *
-parseTime(register long *tm, const char *p, register struct dsttype *dst)
+parseTime(register long __stack *tm, const char *p, register struct dsttype *dst)
 {
 	register int n = 0;
 	register const char *q = p;

@@ -71,4 +71,8 @@ _PROTOTYPE( int mkfifo, (const char *_path, Mode_t _mode)		);
 _PROTOTYPE( int stat, (const char *_path, struct stat *_buf)		);
 _PROTOTYPE( mode_t umask, (Mode_t _cmask)				);
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _STAT_H */

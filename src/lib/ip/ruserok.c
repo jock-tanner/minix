@@ -120,11 +120,11 @@ int __ivaliduser(FILE *hostf, unsigned long raddr,
     const char *luser, const char *ruser)
 {
     register char *p;
-    char buf[MAXDNAME + 128];		/* host + login */
-    char rhost[MAXDNAME];		/* remote host */
+    static char buf[MAXDNAME + 128];		/* host + login */
+    static char rhost[MAXDNAME];		/* remote host */
     char *word[2];
     int i, ch, got_name;
-    ipaddr_t addr, mask;
+    static ipaddr_t addr, mask;
 
     got_name = -1;
 

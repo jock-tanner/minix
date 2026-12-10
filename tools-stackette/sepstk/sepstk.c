@@ -76,8 +76,8 @@ char **argv;
   put(argc == 1 ? 'C' : 'c');
   m.m_type = GETPID;
   put(_sendrec_s(MM, &m) == 0 && m.m_type > 1 ? 'E' : 'e');
-  put(fstat_s(1, &st) == 0 && st.st_mode != 0 ? 'F' : 'f');
-  put(stat_s("/", &st) == 0 && S_ISDIR(st.st_mode) ? 'G' : 'g');
+  put(fstat(1, &st) == 0 && st.st_mode != 0 ? 'F' : 'f');
+  put(stat("/", &st) == 0 && S_ISDIR(st.st_mode) ? 'G' : 'g');
   pt2.x = 0;
   sum = fill(&pt, 7);			/* 14 */
   pt2 = pt;				/* a struct copy within the stack */

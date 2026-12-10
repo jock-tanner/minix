@@ -159,11 +159,11 @@ int servxcheck(ipaddr_t peer, const char *service,
 		void (*logf)(int pass, const char *name))
 {
     FILE *fp;
-    char word[WLEN];
-    char name[WLEN];
+    static char word[WLEN];
+    static char name[WLEN];
     int c;
     int got_name, slist, seen, explicit, state, log;
-    ipaddr_t addr, mask;
+    static ipaddr_t addr, mask;
 
     /* Localhost? */
     if ((peer & HTONL(0xFF000000)) == HTONL(0x7F000000)) return 1;
@@ -268,7 +268,7 @@ int servxcheck(ipaddr_t peer, const char *service,
 	    char line[128+WLEN];
 	    time_t t;
 	    struct tm *tm;
-	    char month[][4]= {
+	    static char month[][4]= {
 		"Jan", "Feb", "Mar", "Apr", "May", "Jun",
 		"Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 	    };

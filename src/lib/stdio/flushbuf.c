@@ -29,10 +29,16 @@ do_write(int d, char *buf, int nbytes)
 	return c > 0;
 }
 
+/* The flush of a string in the stack space; set by vsnprintf_sd (a pointer, so
+ * that the programs that do not use it do not get it)
+ */
+int (*_sflushp)(int c, FILE *stream);
+
 int
 __flushbuf(int c, FILE * stream)
 {
 	_clean = __cleanup;
+	if (fileno(stream) == -2) return (*_sflushp)(c, stream);
 	if (fileno(stream) < 0) return (unsigned char) c;
 	if (!io_testflag(stream, _IOWRITE)) return EOF;
 	if (io_testflag(stream, _IOREADING) && !feof(stream)) return EOF;
@@ -67,7 +73,9 @@ __flushbuf(int c, FILE * stream)
 	}
 
 	if (io_testflag(stream, _IONBF)) {
-		char c1 = c;
+		static char c1;	/* not in the stack space */
+
+		c1 = c;
 
 		stream->_count = 0;
 		if (io_testflag(stream, _IOAPPEND)) {

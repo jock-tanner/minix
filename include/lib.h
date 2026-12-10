@@ -30,6 +30,12 @@ _PROTOTYPE( void _loadname, (const char *_name, message *_msgptr)	);
 _PROTOTYPE( int _len, (const char *_s)					);
 _PROTOTYPE( void panic, (const char *_message, int _errnum)		);
 _PROTOTYPE( int _sendrec, (int _src_dest, message *_m_ptr)		);
+#ifdef __stackette
+/* The twins for a message in the stack space (a local), see ADDRSPACE.md. */
+_PROTOTYPE( int _syscall_s, (int _who, int _syscallnr, message __stack *_msgptr) );
+_PROTOTYPE( void _loadname_ds, (const char *_name, message __stack *_msgptr) );
+_PROTOTYPE( int _sendrec_s, (int _src_dest, message __stack *_m_ptr)	);
+#endif
 _PROTOTYPE( void _begsig, (int _dummy)					);
 
 #endif /* _LIB_H */

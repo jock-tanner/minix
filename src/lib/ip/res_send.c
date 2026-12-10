@@ -82,7 +82,7 @@ static char sccsid[] = "@(#)res_send.c	6.27 (Berkeley) 2/24/91";
 
 typedef u16_t u_short;
 
-static int tcp_connect _ARGS(( ipaddr_t host, Tcpport_t port, int *terrno ));
+static int tcp_connect _ARGS(( ipaddr_t host, Tcpport_t port, int __stack *terrno ));
 static int tcpip_writeall _ARGS(( int fd, const char *buf, size_t siz ));
 static int udp_connect _ARGS(( void ));
 static int udp_sendto _ARGS(( int fd, const char *buf, unsigned buflen,
@@ -723,7 +723,7 @@ _res_close()
 static int tcp_connect(host, port, terrno)
 ipaddr_t host;
 tcpport_t port;
-int *terrno;
+int __stack *terrno;
 {
 	char *dev_name;
 	int fd;

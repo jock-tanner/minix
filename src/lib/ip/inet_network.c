@@ -53,7 +53,8 @@ inet_network(cp)
 {
 	register ipaddr_t val, base, n;
 	register char c;
-	ipaddr_t parts[4], *pp = parts;
+	ipaddr_t parts[4];
+	__stack ipaddr_t *pp = parts;
 	register int i;
 
 again:

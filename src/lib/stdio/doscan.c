@@ -32,7 +32,7 @@ static char	inp_buf[NUMLEN];
  */
 static char *
 o_collect(register int c, register FILE *stream, char type,
-			unsigned int width, int *basep)
+			unsigned int width, int __stack *basep)
 {
 	register char *bufp = inp_buf;
 	register int base;

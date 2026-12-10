@@ -12,7 +12,7 @@ int sscanf(const char *s, const char *format, ...)
 {
 	va_list ap;
 	int retval;
-	FILE tmp_stream;
+	static FILE tmp_stream;
 
 	va_start(ap, format);
 

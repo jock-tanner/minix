@@ -12,6 +12,9 @@
 
 extern pid_t _fork(void);
 extern pid_t _wait(int *);
+#ifdef __stackette
+extern pid_t _wait_s(int __stack *);
+#endif
 extern void _exit(int);
 extern int _execve(const char *path, const char ** argv, const char ** envp);
 extern int _close(int);

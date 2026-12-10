@@ -152,7 +152,7 @@ static void skipwhite(void)
 static void parse_err(void)
 /* Tell user that you can't parse past the current character. */
 {
-    char sc[2];
+    static char sc[2];
 
     sc[0]= c;
     sc[1]= 0;
@@ -302,22 +302,25 @@ static config_t *read_line(void)
 /* Read and return one line of the config file. */
 {
     config_t *cline, **pcline, *clist;
+    config_t **head;	/* in the data space, unlike a local */
 
-    cline= nil;
-    pcline= &cline;
+    head= malloc(sizeof(*head));
+    if (head == nil) { fprintf(stderr, "out of memory\n"); exit(1); }
+    *head= nil;
+    pcline= head;
 
     for (;;) {
 	skipwhite();
 
 	if (c == EOF || c == '}') {
-if(0)	    if (cline != nil) parse_err();
+if(0)	    if (*head != nil) parse_err();
 	    break;
 	} else
 	if (c == ';') {
 	    nextc();
-	    if (cline != nil) break;
+	    if (*head != nil) break;
 	} else
-	if (cline != nil && c == '{') {
+	if (*head != nil && c == '{') {
 	    /* A sublist. */
 	    nextc();
 	    clist= allocate(nil, config0size());
@@ -335,6 +338,8 @@ if(0)	    if (cline != nil) parse_err();
 	    pcline= &(*pcline)->next;
 	}
     }
+    cline= *head;
+    free(head);
     return cline;
 }
 
@@ -343,8 +348,11 @@ static config_t *read_list(void)
 {
     config_t *clist, **pclist, *cline;
 
-    clist= nil;
-    pclist= &clist;
+    config_t **head= malloc(sizeof(*head));
+
+    if (head == nil) { fprintf(stderr, "out of memory\n"); exit(1); }
+    *head= nil;
+    pclist= head;
 
     while ((cline= read_line()) != nil) {
 	if (strcmp(cline->word, "include") == 0) {
@@ -380,6 +388,8 @@ static config_t *read_list(void)
 	    pclist= &cfg->next;
 	}
     }
+    clist= *head;
+    free(head);
     return clist;
 }
 

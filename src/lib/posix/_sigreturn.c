@@ -45,7 +45,7 @@ int retval;
 #endif
 
 PUBLIC int sigreturn(scp)
-register struct sigcontext *scp;
+register struct sigcontext __stack *scp;
 {
   sigset_t set;
 
@@ -63,5 +63,5 @@ register struct sigcontext *scp;
   m.m2_l1 = scp->sc_mask;
   m.m2_i2 = scp->sc_flags;
   m.m2_p1 = (char *) scp;
-  return(_syscall(MM, SIGRETURN, &m));	/* normally this doesn't return */
+  return(_syscall(MM, SIGRETURN | SPC_P1, &m));	/* normally this doesn't return */
 }

@@ -45,7 +45,7 @@ ipaddr_t
 inet_addr(cp)
 	register _CONST char *cp;
 {
-	ipaddr_t val;
+	static ipaddr_t val;	/* in the data space */
 
 	if (inet_aton(cp, &val))
 		return (val);
@@ -68,7 +68,8 @@ inet_aton(cp, addr)
 {
 	register u32_t val, base, n;
 	register char c;
-	u32_t parts[4], *pp = parts;
+	u32_t parts[4];
+	__stack u32_t *pp = parts;
 
 	for (;;) {
 		/*

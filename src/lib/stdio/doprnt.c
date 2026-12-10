@@ -11,7 +11,7 @@
 
 /* gnum() is used to get the width and precision fields of a format. */
 static const char *
-gnum(register const char *f, int *ip, va_list *app)
+gnum(register const char *f, int __stack *ip, va_list __stack *app)
 {
 	register int	i, c;
 
@@ -39,12 +39,12 @@ gnum(register const char *f, int *ip, va_list *app)
 #endif
 
 /* print an ordinal number */
-static char *
-o_print(va_list *ap, int flags, char *s, char c, int precision, int is_signed)
+static __stack char *
+o_print(va_list __stack *ap, int flags, __stack char *s, char c, int precision, int is_signed)
 {
 	long signed_val;
 	unsigned long unsigned_val;
-	char *old_s = s;
+	__stack char *old_s = s;
 	int base;
 
 	switch (flags & (FL_SHORT | FL_LONG)) {
@@ -111,15 +111,36 @@ o_print(va_list *ap, int flags, char *s, char c, int precision, int is_signed)
 	return s;
 }
 
+/* put n characters of a string in the data space or the stack space */
+static int
+put_d(FILE *stream, const char *s, int n)
+{
+	while (--n >= 0) {
+		if (putc(*s++, stream) == EOF) return EOF;
+	}
+	return 0;
+}
+
+static int
+put_s(FILE *stream, const __stack char *s, int n)
+{
+	while (--n >= 0) {
+		if (putc(*s++, stream) == EOF) return EOF;
+	}
+	return 0;
+}
+
 int
 _doprnt(register const char *fmt, va_list ap, FILE *stream)
 {
-	register char	*s;
+	register __stack char	*s;	/* in buf or a %S string */
 	register int	j;
 	int		i, c, width, precision, zfill, flags, between_fill;
 	int		nrchars=0;
 	const char	*oldfmt;
-	char		*s1, buf[1025];
+	__stack char	*s1, buf[1025];
+	char		*sd, *sd1;	/* a %s string, in the data space */
+	int		indata;
 
 	while (c = *fmt++) {
 		if (c != '%') {
@@ -170,6 +191,7 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 
 
 		s = s1 = buf;
+		indata = 0;
 
 		switch (*fmt) {
 		case 'h':	flags |= FL_SHORT; fmt++; break;
@@ -198,10 +220,27 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 			else
 				*va_arg(ap, int *) = (int) nrchars;
 			continue;
-		case 's':
-			s1 = va_arg(ap, char *);
-			if (s1 == NULL)
-				s1 = "(null)";
+		case 's':	/* a string in the data space */
+			sd1 = va_arg(ap, char *);
+			if (sd1 == NULL)
+				sd1 = "(null)";
+			sd = sd1;
+			while (precision || !(flags & FL_PRECSPEC)) {
+				if (*sd == '\0')
+					break;
+				sd++;
+				precision--;
+			}
+			indata = 1;
+			break;
+		case 'S':	/* a string in the stack space */
+			s1 = va_arg(ap, __stack char *);
+			if (s1 == NULL) {
+				indata = 1;
+				sd = sd1 = "(null)";
+				sd += 6;
+				break;
+			}
 			s = s1;
 			while (precision || !(flags & FL_PRECSPEC)) {
 				if (*s == '\0')
@@ -210,6 +249,9 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 				precision--;
 			}
 			break;
+		case 'P':	/* a pointer to the stack space */
+			c = 'p';
+			/* fallthrough */
 		case 'p':
 			set_pointer(flags);
 			/* fallthrough */
@@ -257,7 +299,7 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 		}
 		zfill = ' ';
 		if (flags & FL_ZEROFILL) zfill = '0';
-		j = s - s1;
+		j = indata ? sd - sd1 : s - s1;
 
 		/* between_fill is true under the following conditions:
 		 * 1- the fill character is '0'
@@ -296,8 +338,11 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 			}
 
 		nrchars += j;
-		while (--j >= 0) {
-			if (putc(*s1++, stream) == EOF)
+		if (indata) {
+			if (put_d(stream, sd1, j) == EOF)
+				return nrchars ? -nrchars : -1;
+		} else {
+			if (put_s(stream, s1, j) == EOF)
 				return nrchars ? -nrchars : -1;
 		}
 

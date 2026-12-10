@@ -19,4 +19,8 @@ struct utsname {
 /* Function Prototypes. */
 _PROTOTYPE( int uname, (struct utsname *_name)				);
 
+#ifdef __stackette
+#include <minix/twins.h>
+#endif
+
 #endif /* _UTSNAME_H */

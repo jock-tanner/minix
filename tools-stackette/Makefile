@@ -160,7 +160,7 @@ $(foreach c,$(NETMULTI),$(eval $(call netlink,$(c))))
 
 # the commands that are built for the two address spaces: the stack space is
 # a space of its own (ADDRSPACE.md)
-SEP := cat cmp echo pwd sync rmdir chmod kill touch uname sleep
+SEP := cat cmp mkdir echo pwd sync sleep
 $(foreach c,$(SEP),$(eval $(W)/simple/$(c).o: CC += -Vk -D_ADDRSPACE))
 $(addprefix $(W)/bin/,$(filter $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)

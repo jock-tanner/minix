@@ -37,7 +37,7 @@ int main(int argc, char *argv[])
 
   i = 1;
   while (i < argc && argv[i][0] == '-') {
-	char *opt = argv[i] + 1;
+	__stack char *opt = argv[i] + 1;
 
 	if (opt[0] == 0) break;				/* - */
 	i++;
@@ -57,7 +57,10 @@ int main(int argc, char *argv[])
 	copyout(STDIN, STDIN_FILENO);
   } else {
 	while (i < argc) {
-		char *file = argv[i++];
+		static char file_buf[256];	/* in the data space */
+		char *file = file_buf;
+
+		strncpy(file_buf, argv[i++], sizeof(file_buf) - 1);
 
 		if (file[0] == '-' && file[1] == 0) {
 			copyout(STDIN, STDIN_FILENO);

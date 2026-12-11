@@ -65,8 +65,14 @@ _PROTOTYPE( unsigned long int strtoul,
 
 #ifdef _MINIX
 _PROTOTYPE( int putenv, (const char *_name)				);
+#ifdef _ADDRSPACE
+/* The arguments of main() are in the stack space. */
+_PROTOTYPE(int getopt, (int _argc, __stack char *__stack *_argv, char *_opts));
+extern __stack char *optarg;
+#else
 _PROTOTYPE(int getopt, (int _argc, char **_argv, char *_opts));
 extern char *optarg;
+#endif
 extern int optind, opterr, optopt;
 #endif /* _MINIX */
 

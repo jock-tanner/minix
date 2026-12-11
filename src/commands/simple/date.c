@@ -36,10 +36,10 @@ int main(argc, argv)
 int argc;
 char **argv;
 {
-  time_t t;
+  static time_t t;
   struct tm *tm;
   char *format;
-  char time_buf[40];
+  static char time_buf[40];
   int n;
   int i;
 

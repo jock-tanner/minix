@@ -17,6 +17,7 @@ _PROTOTYPE(int main, (int argc, char **argv));
 
 static int loud = 0, silent = 0;
 static char *name1, *name2;
+static char buf1[256], buf2[256];	/* the names, in the data space */
 
 int main(argc, argv)
 int argc;
@@ -51,7 +52,8 @@ char **argv;
 	name1 = "stdin";
 	fd1 = 0;
   } else {
-	name1 = argv[1];
+	strncpy(buf1, argv[1], sizeof(buf1) - 1);
+	name1 = buf1;
 	if ((fd1 = open(name1, 0)) < 0) fatal(name1);
   }
 
@@ -60,7 +62,8 @@ char **argv;
 	name2 = "stdin";
 	fd2 = 0;
   } else {
-	name2 = argv[2];
+	strncpy(buf2, argv[2], sizeof(buf2) - 1);
+	name2 = buf2;
 	if ((fd2 = open(name2, 0)) < 0) fatal(name2);
   }
 

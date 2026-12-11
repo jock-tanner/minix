@@ -26,6 +26,11 @@ while [ $i -lt "${OVL:-0}" ]; do
 	ovlopt="$ovlopt -a$((5 + i)):2 -b$((5 + i)):0xc000"; i=$((i + 1))
 done
 export ACKDIR=$ACK
+# only a process with a stack space of its own needs its environment copied
+case " $extra " in
+*" --stkspace "*) ;;
+*) objs="$OUT/initenv0.o $objs";;
+esac
 # USERPROG=1: a program of the users, not a server. libsys.a holds the kernel's
 # printf (kprintf.c, it writes at once with putk), so for such a program libc.a
 # goes first: its printf and putchar then share the stdio buffer.

@@ -16,12 +16,20 @@
 int     opterr = 1;
 int     optind = 1;
 int	optopt;
-char    *optarg;
+#ifdef _ADDRSPACE
+#define ARGV_T __stack char *__stack *
+#define ARG_T __stack char *
+#else
+#define ARGV_T char **
+#define ARG_T char *
+#endif
+
+ARG_T optarg;
 
 int
 getopt(argc, argv, opts)
 int argc;
-char **argv;
+ARGV_T argv;
 char *opts;
 {
 	static int sp = 1;

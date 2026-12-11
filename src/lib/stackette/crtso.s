@@ -9,7 +9,7 @@
 .sect .text
 
 .define crtso, begtext, __penviron
-.extern _main, _exit, __penvp, _environ
+.extern _main, _exit, __penvp, _environ, __initenv
 
 begtext:
 crtso:
@@ -33,6 +33,7 @@ notours:
 	ld push, $0
 	st midx, pop
 	st [mbp+midx], pop
+	calla __initenv
 	ld push, [pfp+0]
 	calla _main
 	calla _exit

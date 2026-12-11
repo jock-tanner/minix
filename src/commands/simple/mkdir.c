@@ -17,7 +17,6 @@
 #include <stdio.h>
 
 extern int optind, opterr;
-extern char *optarg;
 
 #define USR_MODES (S_ISUID|S_IRWXU)
 #define GRP_MODES (S_ISGID|S_IRWXG)
@@ -33,24 +32,24 @@ extern char *optarg;
 
 /* Global variables */
 int pflag;
-char *symbolic;
+__stack char *symbolic;
 mode_t u_mask;
 struct stat st;
 
 _PROTOTYPE(int main, (int argc, char **argv));
-_PROTOTYPE(mode_t parsemode, (char *symbolic, Mode_t oldmode));
-_PROTOTYPE(int makepath, (char *fordir));
-_PROTOTYPE(int makedir, (char *dirname));
+_PROTOTYPE(mode_t parsemode, (__stack char *symbolic, Mode_t oldmode));
+_PROTOTYPE(int makepath, (__stack char *fordir));
+_PROTOTYPE(int makedir, (__stack char *dirname));
 _PROTOTYPE(void usage, (void));
 
 /* Parse a P1003.2 4.7.7-conformant symbolic mode. */
 mode_t parsemode(symbolic, oldmode)
-char *symbolic;
+__stack char *symbolic;
 mode_t oldmode;
 {
   mode_t who, mask, newmode, tmpmask;
   char action;
-  char *end;
+  __stack char *end;
   unsigned long octalmode;
 
   octalmode = strtoul(symbolic, &end, 010);
@@ -172,7 +171,7 @@ char **argv;
 
   opterr = 0;
   pflag = 0;
-  symbolic = (char *) 0;
+  symbolic = (__stack char *) 0;
   u_mask = umask(0);
   umask(u_mask);
   while ((c = getopt(argc, argv, "m:p")) != EOF) switch (c) {
@@ -192,9 +191,10 @@ char **argv;
  *	created if the -p option is specified (4.40.3).
  */
 int makepath(fordir)
-char *fordir;
+__stack char *fordir;
 {
-  char parent[PATH_MAX + 1], *end;
+  char parent[PATH_MAX + 1];
+  __stack char *end;
 
   strcpy(parent, fordir);
   if (!(end = strrchr(parent, '/'))) return(0);
@@ -229,7 +229,7 @@ char *fordir;
 
 /* Actual directory creation, using a mkdir() system call. */
 int makedir(dirname)
-char *dirname;
+__stack char *dirname;
 {
   if (mkdir(dirname, DEFAULT_MODE)) {
 	if (!pflag) {

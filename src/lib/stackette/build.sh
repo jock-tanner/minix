@@ -61,11 +61,12 @@ mkdir -p "$OUT/ackc"
 (cd "$OUT/ackc" && $ACK/bin/aal x "$PLAT/libc.a" frexp.o modf.o)
 $ACK/bin/aal rc "$OUT/libc.a" "$OUT"/ansi/*.o "$OUT"/posix/*.o "$OUT"/other/*.o \
 	"$OUT"/stdio/*.o "$OUT"/syscall/*.o "$OUT"/fphook/fphook.o \
-	"$OUT"/stackette/sendrec.o "$OUT"/stackette/spc.o "$OUT"/stackette/spnum.o "$OUT"/stackette/spstdio.o "$OUT"/stackette/spmath.o "$OUT"/stackette/twins/*.o "$OUT"/stackette/brksize.o "$OUT"/stackette/winmap.o "$OUT"/stackette/hm.o \
+	"$OUT"/stackette/sendrec.o "$OUT"/stackette/spc.o "$OUT"/stackette/spnum.o "$OUT"/stackette/spstdio.o "$OUT"/stackette/spmath.o "$OUT"/stackette/initenv.o "$OUT"/stackette/twins/*.o "$OUT"/stackette/brksize.o "$OUT"/stackette/winmap.o "$OUT"/stackette/hm.o \
 	"$OUT"/stackette/hton.o "$OUT"/ip/*.o "$OUT"/stackette/setjmp.o "$OUT"/stackette/setjmps.o "$OUT"/stackette/sigreturn.o \
 	"$OUT"/ackc/frexp.o "$OUT"/ackc/modf.o
 $ACK/bin/aal rc "$OUT/libsys.a" "$OUT"/syslib/*.o "$OUT"/stackette/int64.o
 $ACK/bin/aal rc "$OUT/libm.a" "$OUT"/math/*.o
 cp "$OUT/stackette/crtso.o" "$OUT/crtso.o"
+$ACK/bin/ack -mstackette -c.o -o "$OUT/initenv0.o" "$HERE/initenv0.s"
 [ $fail = 0 ] && echo "built: $OUT/libc.a libsys.a libm.a crtso.o"
 exit $fail

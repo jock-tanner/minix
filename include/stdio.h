@@ -94,6 +94,8 @@ _PROTOTYPE( int printf, (const char *_format, ...)			);
 _PROTOTYPE( int sprintf_sd, (__stack char *_s, const char *_format, ...) );
 _PROTOTYPE( int vsprintf_sd, (__stack char *_s, const char *_format, _VA_LIST _arg) );
 _PROTOTYPE( int snprintf_sd, (__stack char *_s, size_t _n, const char *_format, ...) );
+_PROTOTYPE( int sscanf_sd, (const __stack char *_s, const char *_format, ...) );
+_PROTOTYPE( int vsscanf_sd, (const __stack char *_s, const char *_format, _VA_LIST _arg) );
 _PROTOTYPE( int vsnprintf_sd, (__stack char *_s, size_t _n, const char *_format, _VA_LIST _arg) );
 #endif
 _PROTOTYPE( int sprintf, (char *_s, const char *_format, ...)		);

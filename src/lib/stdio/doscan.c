@@ -18,6 +18,18 @@
 #define set_pointer(flags)		/* compilation might continue */
 #endif
 
+/* store through the next argument: a pointer to the data space, or to the
+ * stack space with the S modifier */
+#define STORE(T, v)	do { \
+	if (flags & FL_STACK) *va_arg(ap, __stack T *) = (v); \
+	else *va_arg(ap, T *) = (v); \
+} while (0)
+
+#define PUTC(c)	do { \
+	if (flags & FL_STACK) *sstr++ = (char) (c); \
+	else *str++ = (char) (c); \
+} while (0)
+
 #define	NUMLEN	512
 #define	NR_CHARS	256
 
@@ -174,6 +186,7 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 	int		base;		/* conversion base */
 	unsigned long	val;		/* an integer value */
 	register char	*str;		/* temporary pointer */
+	__stack char	*sstr = 0;	/* ditto, for a target in the stack space */
 	char		*tmp_string;	/* ditto */
 	unsigned	width = 0;	/* width of field */
 	int		flags;		/* some flags */
@@ -228,10 +241,13 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 				width = width * 10 + *format++ - '0';
 		}
 
-		switch (*format) {
-		case 'h': flags |= FL_SHORT; format++; break;
-		case 'l': flags |= FL_LONG; format++; break;
-		case 'L': flags |= FL_LONGDOUBLE; format++; break;
+		/* h, l and L, and S: the target is in the stack space */
+		for (;; format++) {
+			if (*format == 'h') flags |= FL_SHORT;
+			else if (*format == 'l') flags |= FL_LONG;
+			else if (*format == 'L') flags |= FL_LONGDOUBLE;
+			else if (*format == 'S') flags |= FL_STACK;
+			else break;
 		}
 		kind = *format;
 		if ((kind != 'c') && (kind != '[') && (kind != 'n')) {
@@ -253,11 +269,11 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 		case 'n':
 			if (!(flags & FL_NOASSIGN)) {	/* silly, though */
 				if (flags & FL_SHORT)
-					*va_arg(ap, short *) = (short) nrchars;
+					STORE(short, (short) nrchars);
 				else if (flags & FL_LONG)
-					*va_arg(ap, long *) = (long) nrchars;
+					STORE(long, (long) nrchars);
 				else
-					*va_arg(ap, int *) = (int) nrchars;
+					STORE(int, (int) nrchars);
 			}
 			break;
 		case 'p':		/* pointer */
@@ -292,23 +308,27 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 				else
 				    val = strtoul(inp_buf, &tmp_string, base);
 				if (flags & FL_LONG)
-					*va_arg(ap, unsigned long *) = (unsigned long) val;
+					STORE(unsigned long, (unsigned long) val);
 				else if (flags & FL_SHORT)
-					*va_arg(ap, unsigned short *) = (unsigned short) val;
+					STORE(unsigned short, (unsigned short) val);
 				else
-					*va_arg(ap, unsigned *) = (unsigned) val;
+					STORE(unsigned, (unsigned) val);
 			}
 			break;
 		case 'c':
 			if (!(flags & FL_WIDTHSPEC))
 				width = 1;
-			if (!(flags & FL_NOASSIGN))
-				str = va_arg(ap, char *);
+			if (!(flags & FL_NOASSIGN)) {
+				if (flags & FL_STACK)
+					sstr = va_arg(ap, __stack char *);
+				else
+					str = va_arg(ap, char *);
+			}
 			if (!width) return done;
 
 			while (width && ic != EOF) {
 				if (!(flags & FL_NOASSIGN))
-					*str++ = (char) ic;
+					PUTC(ic);
 				if (--width) {
 					ic = getc(stream);
 					nrchars++;
@@ -323,13 +343,17 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 		case 's':
 			if (!(flags & FL_WIDTHSPEC))
 				width = 0xffff;
-			if (!(flags & FL_NOASSIGN))
-				str = va_arg(ap, char *);
+			if (!(flags & FL_NOASSIGN)) {
+				if (flags & FL_STACK)
+					sstr = va_arg(ap, __stack char *);
+				else
+					str = va_arg(ap, char *);
+			}
 			if (!width) return done;
 
 			while (width && ic != EOF && !isspace(ic)) {
 				if (!(flags & FL_NOASSIGN))
-					*str++ = (char) ic;
+					PUTC(ic);
 				if (--width) {
 					ic = getc(stream);
 					nrchars++;
@@ -337,7 +361,7 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 			}
 			/* terminate the string */
 			if (!(flags & FL_NOASSIGN))
-				*str = '\0';	
+				PUTC(0);
 			if (width) {
 				if (ic != EOF) ungetc(ic,stream);
 				nrchars--;
@@ -385,12 +409,16 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 				return done;
 			}
 
-			if (!(flags & FL_NOASSIGN))
-				str = va_arg(ap, char *);
+			if (!(flags & FL_NOASSIGN)) {
+				if (flags & FL_STACK)
+					sstr = va_arg(ap, __stack char *);
+				else
+					str = va_arg(ap, char *);
+			}
 
 			do {
 				if (!(flags & FL_NOASSIGN))
-					*str++ = (char) ic;
+					PUTC(ic);
 				if (--width) {
 					ic = getc(stream);
 					nrchars++;
@@ -402,7 +430,7 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 				nrchars--;
 			}
 			if (!(flags & FL_NOASSIGN)) {	/* terminate string */
-				*str = '\0';	
+				PUTC(0);
 			}
 			break;
 #ifndef	NOFLOAT
@@ -431,12 +459,11 @@ _doscan(register FILE *stream, const char *format, va_list ap)
 			if (!(flags & FL_NOASSIGN)) {
 				ld_val = strtod(inp_buf, &tmp_string);
 				if (flags & FL_LONGDOUBLE)
-					*va_arg(ap, long double *) = (long double) ld_val;
+					STORE(long double, (long double) ld_val);
+				else if (flags & FL_LONG)
+					STORE(double, (double) ld_val);
 				else
-				    if (flags & FL_LONG)
-					*va_arg(ap, double *) = (double) ld_val;
-				else
-					*va_arg(ap, float *) = (float) ld_val;
+					STORE(float, (float) ld_val);
 			}
 			break;
 #endif

@@ -43,3 +43,4 @@ char *_fcvt_ss(long double value, int ndigit, int __stack *decpt, int __stack *s
 #define FL_SIGNEDCONV	0x0400		/* may contain a sign */
 #define	FL_NOASSIGN	0x0800		/* do not assign (in scanf) */
 #define	FL_NOMORE	0x1000		/* all flags collected */
+#define	FL_STACK	0x2000		/* the target is in the stack space (S in scanf) */

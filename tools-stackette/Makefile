@@ -141,7 +141,7 @@ $(W)/bin/hmtest: $(W)/hmtest/hmtest.o $(LINKDEP)
 	$(MKPROC) $@ $< -- --stack 0x2000 --heap 0x6000 >/dev/null
 $(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
 	@mkdir -p $(@D)
-	$(MKPROC) $@ $< -- --stkspace 0x4000 >/dev/null
+	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
 
 SIMPLE := cat cmp diff cp date mkdir pwd sync rmdir ls echo chmod kill touch uname sleep dhrystone fsck
 # the network commands (one source file each), installed in /usr/bin

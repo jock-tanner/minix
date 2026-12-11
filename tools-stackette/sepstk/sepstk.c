@@ -14,6 +14,8 @@
 #include <lib.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdio.h>
+#include <errno.h>
 #include <sys/stat.h>
 #include <minix/spc.h>
 
@@ -86,6 +88,22 @@ char **argv;
   ip = pt2.arr;
   for (i = 0; i < 3; i++) sum += *ip++;	/* 0 + 7 + 14 */
   put(sum == 35 && pt2.c == 'q' && pt2.x == 7 ? 'H' : 'h');
+  {
+	char sb[32], word[16];
+	unsigned ua, ub;
+	int n;
+	double dv;
+	static char dword[16];
+	static int gi;
+
+	strcpy(sb, "12 hello 0x1f 2.5 world 77");
+	ua = ub = 0;
+	dv = 0;
+	n = sscanf(sb, "%Sd %Ss %Sx %Slf %s %d", &ua, word, &ub, &dv,
+							dword, &gi);
+	put(n == 6 && ua == 12 && ub == 31 && word[0] == 'h' && word[4] == 'o' &&
+	    word[5] == 0 && dv == 2.5 && dword[0] == 'w' && gi == 77 ? 'J' : 'j');
+  }
   pid = _syscall_s(MM, FORK, &m);
   if (pid == 0) {
 	char pth[16], a0[8], a1[8];
@@ -99,6 +117,7 @@ char **argv;
 	av[2] = 0;
 	execve(pth, av, environ);
 	put('i');
+	put('0' + errno);
 	m.m1_i1 = 1;
 	(void) _syscall_s(MM, EXIT, &m);
   }

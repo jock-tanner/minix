@@ -55,10 +55,12 @@ as_dir syscall
 as_dir stackette
 
 # libc: everything but the dummy float routines (fltpr, strtod of fphook), the
-# kernel-side libraries and the startup code; frexp and modf come from ACK's libc
+# kernel-side libraries and the startup code; frexp and modf are frexp.e and modf.e
 rm -f "$OUT"/libc.a "$OUT"/libsys.a "$OUT"/libm.a
 mkdir -p "$OUT/ackc"
-(cd "$OUT/ackc" && $ACK/bin/aal x "$PLAT/libc.a" frexp.o modf.o)
+for b in frexp modf; do
+	(cd "$OUT/ackc" && $ACK/bin/ack -mstackette -c.o -o $b.o "$HERE/$b.e") || { echo "FAILED: $b.e"; fail=1; }
+done
 $ACK/bin/aal rc "$OUT/libc.a" "$OUT"/ansi/*.o "$OUT"/posix/*.o "$OUT"/other/*.o \
 	"$OUT"/stdio/*.o "$OUT"/syscall/*.o "$OUT"/fphook/fphook.o \
 	"$OUT"/stackette/sendrec.o "$OUT"/stackette/spc.o "$OUT"/stackette/spnum.o "$OUT"/stackette/spstdio.o "$OUT"/stackette/spmath.o "$OUT"/stackette/initenv.o "$OUT"/stackette/twins/*.o "$OUT"/stackette/brksize.o "$OUT"/stackette/winmap.o "$OUT"/stackette/hm.o \

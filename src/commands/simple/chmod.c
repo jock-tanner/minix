@@ -39,7 +39,7 @@ int rflag, errors;
 struct stat st;
 char path[PATH_MAX + 1];
 
-_PROTOTYPE(int main, (int argc, char **argv));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv));
 _PROTOTYPE(mode_t parsemode, (char *symbolic, Mode_t oldmode));
 _PROTOTYPE(int do_change, (char *name));
 _PROTOTYPE(void usage, (void));
@@ -164,9 +164,11 @@ mode_t oldmode;
  */
 int main(argc, argv)
 int argc;
-char *argv[];
+__stack char *__stack argv[];
 {
   int ex_code = 0;
+  static char symbuf[128];	/* in the data space */
+  static char namebuf[PATH_MAX + 1];
 
   argc--;
   argv++;
@@ -183,7 +185,8 @@ char *argv[];
 	if (!argc--) usage();
 	argv++;
   }
-  symbolic = *argv++;
+  strncpy(symbuf, *argv++, sizeof(symbuf) - 1);
+  symbolic = symbuf;
   if (!argc) usage();
 
   if (*symbolic >= '0' && *symbolic <= '7') {
@@ -197,7 +200,10 @@ char *argv[];
 	u_mask = umask(0);
 
   while (argc--)
-	if (do_change(*argv++)) ex_code = 1;
+	{
+		strncpy(namebuf, *argv++, PATH_MAX);
+		if (do_change(namebuf)) ex_code = 1;
+	}
   return(ex_code);
 }
 

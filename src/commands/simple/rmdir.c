@@ -13,18 +13,21 @@ void tell(char *what)
 	write(2, what, strlen(what));
 }
 
-void report(char *label)
+void report(__stack char *label)
 {
 	char *err= strerror(errno);
+	static char lbuf[256];	/* in the data space */
+
+	strncpy(lbuf, label, sizeof(lbuf) - 1);
 
 	tell("rmdir: ");
-	tell(label);
+	tell(lbuf);
 	tell(": ");
 	tell(err);
 	tell("\n");
 }
 
-int main(int argc, char **argv)
+int main(int argc, __stack char *__stack *argv)
 {
 	int i, ex= 0;
 

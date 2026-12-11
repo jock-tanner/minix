@@ -27,7 +27,7 @@
 #define MACHINE  ((unsigned) 0x10)
 #define ARCH     ((unsigned) 0x20)
 
-_PROTOTYPE(int main, (int argc, char **argv ));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv ));
 _PROTOTYPE(void print, (int fd, ... ));
 _PROTOTYPE(void usage, (void ));
 
@@ -61,14 +61,17 @@ void usage()
 
 int main(argc, argv)
 int argc;
-char **argv;
+__stack char *__stack *argv;
 {
   int info;
-  char *p;
-  struct utsname un;
+  __stack char *p, *q;
+  static struct utsname un;	/* in the data space */
+  static char namebuf[64];
 
-  name = strrchr(argv[0], '/');
-  if (name == NULL) name = argv[0]; else name++;
+  q = strrchr(argv[0], '/');
+  if (q == NULL) q = argv[0]; else q++;
+  strncpy(namebuf, q, sizeof(namebuf) - 1);
+  name = namebuf;
 
   for (info = 0; argc > 1; argc--, argv++) {
   	if (argv[1][0] == '-') {

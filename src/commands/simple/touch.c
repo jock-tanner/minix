@@ -60,7 +60,7 @@ unsigned int to_change = 0;
 #	define ATIME	1
 #	define MTIME	2
 
-_PROTOTYPE(int main, (int argc, char **argv));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv));
 _PROTOTYPE(int doit, (char *name, struct utimbuf tvp));
 _PROTOTYPE(void usage, (void));
 _PROTOTYPE(time_t parsetime, (const char *string, formatT format));
@@ -132,15 +132,18 @@ formatT format;
 
 int main(argc, argv)
 int argc;
-char **argv;
+__stack char *__stack *argv;
 {
+  static char abuf[256];	/* in the data space */
+  static char cmndbuf[64];
   time_t auxtime;
   struct stat sb;
   int c;
   struct utimbuf touchtimes;
   int fail = 0;
 
-  cmnd = argv[0];
+  strncpy(cmndbuf, argv[0], sizeof(cmndbuf) - 1);
+  cmnd = cmndbuf;
   auxtime = time((time_t *) NULL);
   touchtimes.modtime = auxtime;
   touchtimes.actime = auxtime;
@@ -148,16 +151,18 @@ char **argv;
   while ((c = getopt(argc, argv, "r:t:acm0")) != EOF) {
 	switch (c) {
 	    case 'r':
-		if (stat(optarg, &sb) == -1) {
+		strncpy(abuf, optarg, sizeof(abuf) - 1);
+		if (stat(abuf, &sb) == -1) {
 			fprintf(stderr, "%s: cannot stat %s: %s\n",
-				cmnd, optarg, strerror(errno));
+				cmnd, abuf, strerror(errno));
 			exit(1);
 		}
 		touchtimes.modtime = sb.st_mtime;
 		touchtimes.actime = sb.st_atime;
 		break;
 	    case 't':
-		auxtime = parsetime(optarg, NEW);
+		strncpy(abuf, optarg, sizeof(abuf) - 1);
+		auxtime = parsetime(abuf, NEW);
 		if (auxtime == (time_t) - 1) usage();
 		touchtimes.modtime = auxtime;
 		touchtimes.actime = auxtime;
@@ -178,17 +183,19 @@ char **argv;
   if (optind == argc) usage();
 
   /* Now check for old style time argument */
+  strncpy(abuf, argv[optind], sizeof(abuf) - 1);
   if (strcmp(argv[optind - 1], "--") != 0 &&
-      (auxtime = parsetime(argv[optind], OLD)) != (time_t) - 1) {
+      (auxtime = parsetime(abuf, OLD)) != (time_t) - 1) {
 	touchtimes.modtime = auxtime;
 	touchtimes.actime = auxtime;
 	optind++;
 	if (optind == argc) usage();
   }
   while (optind < argc) {
-	if (doit(argv[optind], touchtimes) > 0) {
+	strncpy(abuf, argv[optind], sizeof(abuf) - 1);
+	if (doit(abuf, touchtimes) > 0) {
 		fprintf(stderr, "%s: cannot touch %s: %s\n",
-			cmnd, argv[optind], strerror(errno));
+			cmnd, abuf, strerror(errno));
 		fail = 1;
 	}
 	optind++;

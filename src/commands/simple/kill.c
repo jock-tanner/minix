@@ -7,7 +7,7 @@
 #include <string.h>
 #include <stdio.h>
 
-_PROTOTYPE(int main, (int argc, char **argv));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv));
 _PROTOTYPE(void usage, (void));
 
 /* Table of signal names. */
@@ -46,11 +46,11 @@ struct signames {
 
 int main(argc, argv)
 int argc;
-char **argv;
+__stack char *__stack *argv;
 {
   pid_t proc;
   int ex = 0, sig = SIGTERM;
-  char *end;
+  __stack char *end;
   long l;
   unsigned long ul;
   struct sigaction sa;
@@ -76,7 +76,7 @@ char **argv;
   sa.sa_flags = 0;
   sigemptyset(&sa.sa_mask);
   sa.sa_handler = SIG_IGN;		/* try not to kill yourself */
-  (void) sigaction(sig, &sa, (struct sigaction *) NULL);
+  (void) sigaction(sig, &sa, 0);
 
   for (doit = 0; doit <= 1; doit++) {
 	for (i = 1; i < argc; i++) {

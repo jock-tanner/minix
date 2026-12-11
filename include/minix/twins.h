@@ -210,6 +210,34 @@ _PROTOTYPE( DIR * opendir_s, (const char __stack *) );
 _PROTOTYPE( DIR * _opendir_s, (const char __stack *) );
 #endif
 #ifdef _UNISTD_H
+_PROTOTYPE( int execve_dds, (const char *, char *const *, __stack char *const __stack *) );
+_PROTOTYPE( int _execve_dds, (const char *, char *const *, __stack char *const __stack *) );
+_PROTOTYPE( int execve_dsd, (const char *, __stack char *const __stack *, char *const *) );
+_PROTOTYPE( int _execve_dsd, (const char *, __stack char *const __stack *, char *const *) );
+_PROTOTYPE( int execve_dss, (const char *, __stack char *const __stack *, __stack char *const __stack *) );
+_PROTOTYPE( int _execve_dss, (const char *, __stack char *const __stack *, __stack char *const __stack *) );
+_PROTOTYPE( int execve_sdd, (const __stack char *, char *const *, char *const *) );
+_PROTOTYPE( int _execve_sdd, (const __stack char *, char *const *, char *const *) );
+_PROTOTYPE( int execve_sds, (const __stack char *, char *const *, __stack char *const __stack *) );
+_PROTOTYPE( int _execve_sds, (const __stack char *, char *const *, __stack char *const __stack *) );
+_PROTOTYPE( int execve_ssd, (const __stack char *, __stack char *const __stack *, char *const *) );
+_PROTOTYPE( int _execve_ssd, (const __stack char *, __stack char *const __stack *, char *const *) );
+_PROTOTYPE( int execve_sss, (const __stack char *, __stack char *const __stack *, __stack char *const __stack *) );
+_PROTOTYPE( int _execve_sss, (const __stack char *, __stack char *const __stack *, __stack char *const __stack *) );
+_PROTOTYPE( int execv_ds, (const char *, __stack char *const __stack *) );
+_PROTOTYPE( int _execv_ds, (const char *, __stack char *const __stack *) );
+_PROTOTYPE( int execv_sd, (const __stack char *, char *const *) );
+_PROTOTYPE( int _execv_sd, (const __stack char *, char *const *) );
+_PROTOTYPE( int execv_ss, (const __stack char *, __stack char *const __stack *) );
+_PROTOTYPE( int _execv_ss, (const __stack char *, __stack char *const __stack *) );
+_PROTOTYPE( int execvp_ds, (const char *, __stack char *const __stack *) );
+_PROTOTYPE( int _execvp_ds, (const char *, __stack char *const __stack *) );
+_PROTOTYPE( int execvp_sd, (const __stack char *, char *const *) );
+_PROTOTYPE( int _execvp_sd, (const __stack char *, char *const *) );
+_PROTOTYPE( int execvp_ss, (const __stack char *, __stack char *const __stack *) );
+_PROTOTYPE( int _execvp_ss, (const __stack char *, __stack char *const __stack *) );
+#endif
+#ifdef _UNISTD_H
 ssize_t read_s(int, void __stack *, size_t);
 ssize_t write_s(int, const void __stack *, size_t);
 ssize_t _read_s(int, void __stack *, size_t);

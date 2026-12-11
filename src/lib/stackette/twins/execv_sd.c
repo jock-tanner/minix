@@ -1,0 +1,14 @@
+#include <lib.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <minix/spc.h>
+
+#define F_execv
+#define SFX _sd
+#define PT const __stack char *
+#define AT char *const *
+#define PATHFLAG SPC_P1
+#include "../spexec2.h"

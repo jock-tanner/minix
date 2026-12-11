@@ -51,6 +51,8 @@ int n;
   return(p->arr[2]);
 }
 
+extern char **environ;
+
 int main(argc, argv)
 int argc;
 char **argv;
@@ -84,6 +86,23 @@ char **argv;
   ip = pt2.arr;
   for (i = 0; i < 3; i++) sum += *ip++;	/* 0 + 7 + 14 */
   put(sum == 35 && pt2.c == 'q' && pt2.x == 7 ? 'H' : 'h');
+  pid = _syscall_s(MM, FORK, &m);
+  if (pid == 0) {
+	char pth[16], a0[8], a1[8];
+	__stack char *av[3];
+
+	strcpy(pth, "/bin/echo");
+	strcpy(a0, "echo");
+	strcpy(a1, "I");
+	av[0] = a0;
+	av[1] = a1;
+	av[2] = 0;
+	execve(pth, av, environ);
+	put('i');
+	m.m1_i1 = 1;
+	(void) _syscall_s(MM, EXIT, &m);
+  }
+  (void) _syscall_s(MM, WAIT, &m);
   put('\n');
   m.m1_i1 = 0;
   (void) _syscall_s(MM, EXIT, &m);

@@ -158,7 +158,15 @@ $(W)/bin/$(1): $$($(1)_OBJ) $$(LINKDEP)
 endef
 $(foreach c,$(NETMULTI),$(eval $(call netlink,$(c))))
 
-$(addprefix $(W)/bin/,$(SIMPLE)): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
+# the commands that are built for the two address spaces: the stack space is
+# a space of its own (ADDRSPACE.md)
+SEP := cat cmp echo pwd sync rmdir chmod kill touch uname sleep
+$(foreach c,$(SEP),$(eval $(W)/simple/$(c).o: CC += -Vk -D_ADDRSPACE))
+$(addprefix $(W)/bin/,$(filter $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
+	@mkdir -p $(@D)
+	$(MKPROC) $@ $< -- --stkspace 0x2000 >/dev/null
+
+$(addprefix $(W)/bin/,$(filter-out $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(if $(filter diff,$*),USERPROG=1 )$(MKPROC) $@ $< -- --stack $(if $(filter cp,$*),0x6000,0x2000) $(if $(filter fsck,$*),--heap 0x7000) $(if $(filter ls,$*),--heap 0x6000) $(if $(filter diff,$*),--heap 0x8000) >/dev/null
 

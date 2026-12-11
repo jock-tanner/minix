@@ -628,7 +628,7 @@ message *m_ptr;			/* pointer to request message */
   sc.sc_mask = smsg.sm_mask;
 
   /* Copy the sigcontext structure to the user's stack. */
-  dst_phys = umap(rp, D, (vir_bytes) scp,
+  dst_phys = umap(rp, S, (vir_bytes) scp,
 		  (vir_bytes) sizeof(struct sigcontext));
   if (dst_phys == 0) return(EFAULT);
   phys_copy(vir2phys(&sc), dst_phys, (phys_bytes) sizeof(struct sigcontext));
@@ -643,7 +643,7 @@ message *m_ptr;			/* pointer to request message */
   fr.sf_scp = scp;
   fr.sf_code = 0;
   fr.sf_signo = smsg.sm_signo;
-  dst_phys = umap(rp, D, (vir_bytes) frp, (vir_bytes) sizeof(struct sigframe));
+  dst_phys = umap(rp, S, (vir_bytes) frp, (vir_bytes) sizeof(struct sigframe));
   if (dst_phys == 0) return(EFAULT);
   phys_copy(vir2phys(&fr), dst_phys, (phys_bytes) sizeof(struct sigframe));
   if (rpush(rp, (reg_t) frp) != OK) return(EFAULT);
@@ -696,7 +696,7 @@ register message *m_ptr;
   assert(isuserp(rp));
 
   /* Copy in the sigcontext structure. */
-  src_phys = umap(rp, D, (vir_bytes) m_ptr->SIG_CTXT_PTR,
+  src_phys = umap(rp, S, (vir_bytes) m_ptr->SIG_CTXT_PTR,
 		  (vir_bytes) sizeof(struct sigcontext));
   if (src_phys == 0) return(EFAULT);
   phys_copy(src_phys, vir2phys(&sc), (phys_bytes) sizeof(struct sigcontext));

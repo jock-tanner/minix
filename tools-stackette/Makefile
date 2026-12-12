@@ -150,10 +150,10 @@ $(W)/bin/hmtest: $(W)/hmtest/hmtest.o $(LINKDEP)
 	$(MKPROC) $@ $< -- --stack 0x2000 --heap 0x6000 >/dev/null
 $(W)/bin/fptest: $(W)/sepstk/fptest.o $(LINKDEP)
 	@mkdir -p $(@D)
-	$(MKPROC) $@ $< -- --stack 0x2000 >/dev/null
+	USERPROG=1 $(MKPROC) $@ $< -- --stack 0x2000 >/dev/null
 $(W)/bin/fptests: $(W)/sepstk/fptests.o $(LINKDEP)
 	@mkdir -p $(@D)
-	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
+	USERPROG=1 $(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
 $(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null

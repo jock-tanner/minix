@@ -5,7 +5,7 @@
  * Prints a letter for each check, upper case when it is right: A double
  * multiply, B double to int, C divide, D float to double, E negation and
  * compares, F NaN, G infinity, H denormals, I integer conversions, K frexp
- * and modf, L single arithmetic, M strtod.
+ * and modf, L single arithmetic, M strtod; then 3.375 0.1 1.234568e+04 from printf.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,5 +55,6 @@ char **argv;
   put('L', fa * fb == 3.75f && fa - fb == -1.0f && fb / fa > 1.6666f && fa + fb == 4.0f);
   put('M', strtod("2.5e3", (char **) 0) == 2500.0);
   putchar('\n');
+  printf("%.3f %g %e\n", x * y, 0.1, 12345.678);
   return 0;
 }

@@ -152,7 +152,7 @@ int firstlist;			/* has the listing header been printed? */
 unsigned part_offset;		/* sector offset for this partition */
 char answer[] = "Answer questions with y or n.  Then hit RETURN";
 
-_PROTOTYPE(int main, (int argc, char **argv));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv));
 _PROTOTYPE(void initvars, (void));
 _PROTOTYPE(void fatal, (char *s));
 _PROTOTYPE(int eoln, (int c));
@@ -490,7 +490,7 @@ char ***argv, *type;
  */
 void lsuper()
 {
-  char buf[80];
+  static char buf[80];		/* in the data space */
 
   do {
 	/* Most of the following atol's enrage lint, for good reason. */  
@@ -580,8 +580,9 @@ char **clist;
 {
   register bit_nr bit;
   register ino_t ino;
-  d_inode inode, *ip = &inode;
-  char buf[80];
+  static d_inode inode;
+  d_inode *ip = &inode;
+  static char buf[80];
 
   if (clist == 0) return;
   while ((bit = getnumber(*clist++)) != NO_BIT) {
@@ -763,10 +764,12 @@ int nblk;
 char *type;
 {
   bitchunk_t *p, *q;
-  int report = 1, nerr = 0;
+  static int report, nerr;
   int i, j;
   unsigned long off;
 
+  report = 1;
+  nerr = 0;
   printf("Checking %s map\n", type);
   loadbitmap(dmap, blkno, nblk);
   for (i = 0; i < nblk; i++) {
@@ -790,7 +793,7 @@ char *type;
 void chkilist()
 {
   register ino_t ino = 1;
-  mode_t mode;
+  static mode_t mode;		/* in the data space */
 
   printf("Checking inode list\n");
   do
@@ -863,7 +866,7 @@ void getpool()
 void counterror(ino)
 ino_t ino;
 {
-  d_inode inode;
+  static d_inode inode;
 
   if (firstcnterr) {
 	printf("INODE NLINK COUNT\n");
@@ -1022,7 +1025,7 @@ ino_t ino, exp;
 off_t pos;
 dir_struct *dp;
 {
-  char printable_name[4 * NAME_MAX + 1];
+  static char printable_name[4 * NAME_MAX + 1];
 
   if (dp->d_inum != exp) {
 	make_printable_name(printable_name, dp->d_name, sizeof(dp->d_name));
@@ -1139,12 +1142,14 @@ d_inode *ip;
 off_t pos;
 zone_nr zno;
 {
-  dir_struct dirblk[CDIRECT];
+  /* the function is recursive: the block is in the heap (data space) */
+  dir_struct *dirblk = (dir_struct *) malloc(DIRCHUNK);
   register dir_struct *dp;
   register n = SCALE * (NR_DIR_ENTRIES / CDIRECT), dirty;
   register long offset = zaddr(zno);
   register off_t size = 0;
 
+  if (dirblk == 0) fatal("out of memory");
   do {
 	devread(offset, (char *) dirblk, DIRCHUNK);
 	dirty = 0;
@@ -1157,6 +1162,7 @@ zone_nr zno;
 	if (dirty) devwrite(offset, (char *) dirblk, DIRCHUNK);
 	offset += DIRCHUNK;
   } while (--n);
+  free((void *) dirblk);
 
   if (size > ip->i_size) {
 	printf("size not updated of directory ");
@@ -1225,15 +1231,20 @@ off_t *pos;
 zone_nr zno;
 int level;
 {
-  zone_nr indirect[CINDIR];
+  zone_nr *indirect = (zone_nr *) malloc(INDCHUNK);	/* recursive: in the heap */
   register n = NR_INDIRECTS / CINDIR;
   register long offset = zaddr(zno);
 
+  if (indirect == 0) fatal("out of memory");
   do {
 	devread(offset, (char *) indirect, INDCHUNK);
-	if (!chkzones(ino, ip, pos, indirect, CINDIR, level - 1)) return(0);
+	if (!chkzones(ino, ip, pos, indirect, CINDIR, level - 1)) {
+		free((void *) indirect);
+		return(0);
+	}
 	offset += INDCHUNK;
   } while (--n && *pos < ip->i_size);
+  free((void *) indirect);
   return(1);
 }
 
@@ -1303,11 +1314,14 @@ ino_t ino;
 d_inode *ip;
 {
   register ok, i, level;
-  off_t pos = 0;
+  off_t *pos = (off_t *) malloc(sizeof(off_t));	/* recursive: in the heap */
 
-  ok = chkzones(ino, ip, &pos, &ip->i_zone[0], NR_DZONE_NUM, 0);
+  if (pos == 0) fatal("out of memory");
+  *pos = 0;
+  ok = chkzones(ino, ip, pos, &ip->i_zone[0], NR_DZONE_NUM, 0);
   for (i = NR_DZONE_NUM, level = 1; i < NR_ZONE_NUMS; i++, level++)
-	ok &= chkzones(ino, ip, &pos, &ip->i_zone[i], 1, level);
+	ok &= chkzones(ino, ip, pos, &ip->i_zone[i], 1, level);
+  free((void *) pos);
   return(ok);
 }
 
@@ -1451,42 +1465,49 @@ d_inode *ip;
 int descendtree(dp)
 dir_struct *dp;
 {
-  d_inode inode;
+  /* the function is recursive: what is linked is in the heap (data space) */
+  d_inode *inode = (d_inode *) malloc(sizeof(d_inode));
   register ino_t ino = dp->d_inum;
   register visited;
-  struct stack stk;
+  struct stack *stk = (struct stack *) malloc(sizeof(struct stack));
 
-  stk.st_dir = dp;
-  stk.st_next = ftop;
-  ftop = &stk;
+  if (inode == 0 || stk == 0) fatal("out of memory");
+  stk->st_dir = dp;
+  stk->st_next = ftop;
+  stk->st_presence = 0;
+  ftop = stk;
   if (bitset(spec_imap, (bit_nr) ino)) {
 	printf("found inode %u: ", ino);
 	printpath(0, 1);
   }
   visited = bitset(imap, (bit_nr) ino);
   if (!visited || listing) {
-	devread(inoaddr(ino), (char *) &inode, INODE_SIZE);
-	if (listing) list(ino, &inode);
-	if (!visited && !chkinode(ino, &inode)) {
+	devread(inoaddr(ino), (char *) inode, INODE_SIZE);
+	if (listing) list(ino, inode);
+	if (!visited && !chkinode(ino, inode)) {
 		setbit(spec_imap, (bit_nr) ino);
 		if (yes("remove")) {
-			cnt_add(ino, inode.i_nlinks - 1);
+			cnt_add(ino, inode->i_nlinks - 1);
 			clrbit(imap, (bit_nr) ino);
 			devwrite(inoaddr(ino), nullbuf, INODE_SIZE);
 			memset((void *) dp, 0, sizeof(dir_struct));
 			ftop = ftop->st_next;
+			free((void *) stk);
+			free((void *) inode);
 			return(0);
 		}
 	}
   }
   ftop = ftop->st_next;
+  free((void *) stk);
+  free((void *) inode);
   return(1);
 }
 
 /* Check the file system tree. */
 void chktree()
 {
-  dir_struct dir;
+  static dir_struct dir;	/* in the data space */
 
   nfreeinode = sb.s_ninodes;
   nfreezone = N_DATA;
@@ -1558,11 +1579,14 @@ char *f, **clist, **ilist, **zlist;
   if (changed) printf("----- FILE SYSTEM HAS BEEN MODIFIED -----\n\n");
 }
 
-int main(argc, argv)
+int main(argc, argv0)
 int argc;
-char **argv;
+__stack char *__stack *argv0;
 {
   register char **clist = 0, **ilist = 0, **zlist = 0;
+  /* the arguments are in the stack space: copy them to the data space */
+  static char **argv;		/* in the data space: its address is taken */
+  int k, n;
 
   register devgiven = 0;
   register char *arg;
@@ -1571,6 +1595,16 @@ char **argv;
 	printf("Fsck was compiled with the wrong BITSHIFT!\n");
 	exit(1);
   }
+
+  argv = (char **) malloc((argc + 1) * sizeof(char *));
+  if (argv == 0) fatal("out of memory");
+  for (k = 0; k < argc; k++) {
+	for (n = 0; argv0[k][n] != 0; n++) {}
+	argv[k] = (char *) malloc(n + 1);
+	if (argv[k] == 0) fatal("out of memory");
+	for (n = 0; (argv[k][n] = argv0[k][n]) != 0; n++) {}
+  }
+  argv[argc] = 0;
 
   sync();
   prog = *argv++;

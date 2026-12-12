@@ -28,7 +28,7 @@ unsigned pages;
 void *win;
 unsigned wn;
 {
-  message m;
+  static message m;		/* in the data space (a process with a stack space) */
 
   m.m1_i1 = pages;
   m.m1_i2 = wn;

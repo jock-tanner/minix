@@ -139,12 +139,17 @@ PUBLIC int do_pool()
   vir_bytes win = (vir_bytes) pool_win;
   phys_clicks new_base = 0, old_base = mp->mp_pool;
   unsigned old_len = mp->mp_plen, keep;
+  vir_clicks dlen;
   int r;
 
   if (pages > MAX_POOL || wn > 8 || (pages != 0 && wn == 0)) return(EINVAL);
   if (pages == 0) wn = 0;
+  /* with a stack space of its own the data space is all of the block, brk
+   * does not change its length (do_brk) */
+  dlen = mp->mp_slen != 0 ? mp->mp_seg[S].mem_vir - mp->mp_seg[D].mem_vir :
+							mp->mp_seg[D].mem_len;
   if (wn != 0 && ((win & (CLICK_SIZE - 1)) != 0 ||
-	(win >> CLICK_SHIFT) + wn > mp->mp_seg[D].mem_len)) return(EINVAL);
+	(win >> CLICK_SHIFT) + wn > dlen)) return(EINVAL);
   if (pages != 0) {
 	if ((new_base = alloc_mem((phys_clicks) pages)) == NO_MEM) return(ENOMEM);
 	keep = old_len < pages ? old_len : pages;

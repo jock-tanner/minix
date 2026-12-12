@@ -39,11 +39,7 @@ if [ -n "$USERPROG" ]; then
 else
 	syslibs="$OUT/libsys.a $OUT/libc.a"
 fi
-# a process with a stack space of its own has the floating point for it
 libfp=$PLAT/libfp.a
-case " $extra " in
-*" --stkspace "*) libfp=$PLAT/libfps.a;;
-esac
 $ACK/lib/ack/em_led -a0:2 -a1:2 -a2:2 -a3:2 $ovlopt -b1:0 -o "$tmp" "$OUT/crtso.o" $objs \
 	$syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a"
 python3 "$TOOLS/ack2minix.py" "$tmp" -o "$target" $extra

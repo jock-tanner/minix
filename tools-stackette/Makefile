@@ -112,6 +112,15 @@ $(W)/hmtest/hmtest.o: $(TOOLS)/hmtest/hmtest.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<
 	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
+$(W)/sepstk/fptest.o: $(TOOLS)/sepstk/fptest.c $(HDRS)
+	@mkdir -p $(@D)
+	@echo CC $<
+	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
+$(W)/sepstk/fptests.o: CC += -Vk -D_ADDRSPACE
+$(W)/sepstk/fptests.o: $(TOOLS)/sepstk/fptest.c $(HDRS)
+	@mkdir -p $(@D)
+	@echo CC $<
+	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
 $(W)/sepstk/sepstk.o: CC += -Vk -D_ADDRSPACE
 $(W)/sepstk/sepstk.o: $(TOOLS)/sepstk/sepstk.c $(HDRS)
 	@mkdir -p $(@D)
@@ -139,6 +148,12 @@ $(W)/bin/iotest: $(W)/iotest/iotest.o $(LINKDEP)
 $(W)/bin/hmtest: $(W)/hmtest/hmtest.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stack 0x2000 --heap 0x6000 >/dev/null
+$(W)/bin/fptest: $(W)/sepstk/fptest.o $(LINKDEP)
+	@mkdir -p $(@D)
+	$(MKPROC) $@ $< -- --stack 0x2000 >/dev/null
+$(W)/bin/fptests: $(W)/sepstk/fptests.o $(LINKDEP)
+	@mkdir -p $(@D)
+	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
 $(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
@@ -176,7 +191,7 @@ $(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOO
 
 # --- the root file system: rm, mv and ln are copies of cp
 
-ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk
+ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests
 # The flash holds 1 MiB, so only the commands needed to bring the network up
 # and to log in over it are in the image by default; add more with e.g.
 #   make ... NET='ifconfig ping tcpd telnetd login add_route telnet'

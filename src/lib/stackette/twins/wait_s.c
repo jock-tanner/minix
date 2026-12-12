@@ -21,7 +21,7 @@ PUBLIC pid_t wait_s(int __stack *stat_loc)
   pid_t r;
 
   r = wait((stat_loc != 0 ? t1 : 0));
-  if (stat_loc != 0) memcpy_sd(stat_loc, t1, sizeof(t1));
+  if (r >= 0 && stat_loc != 0) memcpy_sd(stat_loc, t1, sizeof(t1));
   return(r);
 }
 

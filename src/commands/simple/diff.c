@@ -87,8 +87,8 @@ static int offset;		/* offset of the actual line number for -e */
 
  /* Function prototypes for the functions in this file	 */
 struct f;
-_PROTOTYPE(int main, (int argc, char **argv ));
-_PROTOTYPE(void process_command_line, (int argc, char **argv ));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv ));
+_PROTOTYPE(void process_command_line, (int argc, __stack char *__stack *argv ));
 _PROTOTYPE(void analyse_input_files, (char *arg1, char *arg2, char *input1, 
 							char *input2 ));
 _PROTOTYPE(void diff, (char *filename1, char *filename2 ));
@@ -125,15 +125,20 @@ _PROTOTYPE(void *xrealloc, (void *ptr, size_t size));
 
 int main(argc, argv)
 int argc;
-char **argv;
+__stack char *__stack *argv;
 {
-  char file1[PATH_MAX], file2[PATH_MAX];
+  /* in the data space, as the arguments are in the stack space */
+  static char file1[PATH_MAX], file2[PATH_MAX], arg1[PATH_MAX], arg2[PATH_MAX];
+  static char pname[64];
   extern int optind;		/* index of the current string in argv	 */
 
-  progname = argv[0];
+  strncpy(pname, argv[0], sizeof(pname) - 1);
+  progname = pname;
   process_command_line(argc, argv);
 
-  analyse_input_files(argv[optind], argv[optind + 1], file1, file2);
+  strncpy(arg1, argv[optind], sizeof(arg1) - 1);
+  strncpy(arg2, argv[optind + 1], sizeof(arg2) - 1);
+  analyse_input_files(arg1, arg2, file1, file2);
   optind++;
 
   if (recursive_dir == SET) {
@@ -152,9 +157,10 @@ char **argv;
  * for the number of command line arguments.				 */
 void process_command_line(argc, argv)
 int argc;			/* number of arguments on command line	 */
-char **argv;			/* ** to arguments on command line	 */
+__stack char *__stack *argv;	/* ** to arguments on command line	 */
 {
   int c;
+  static char optbuf[16];
   extern char *optarg;		/* points to string with options	 */
   extern int optind;		/* index of the current string in argv	 */
 
@@ -178,7 +184,8 @@ char **argv;			/* ** to arguments on command line	 */
 	    case 'C':
 		if (mode != undefined) warn(EXCLUSIVE_OPTIONS, "C");
 		mode = context;
-		context_lines = atoi(optarg);
+		strncpy(optbuf, optarg, sizeof(optbuf) - 1);
+		context_lines = atoi(optbuf);
 		break;
 	    case 'b':	trim_blanks = SET;	break;
 	    case 'r':	recursive_dir = SET;	break;
@@ -257,7 +264,7 @@ char *filename1, *filename2;
 {
   FILE *file1 = check_file(filename1);
   FILE *file2 = check_file(filename2);
-  struct stat statbuf1, statbuf2;
+  static struct stat statbuf1, statbuf2;	/* in the data space */
 
   if ((file1 != Nullfp) && (file2 != Nullfp)) {
 	/* If we do a recursive diff, then we don't compare block
@@ -385,7 +392,7 @@ char *l_text;			/* begin of the char array		 */
 char *filename(path_string)
 char *path_string;
 {
-  char name[NAME_MAX + 2];	/* filename plus /		 	 */
+  static char name[NAME_MAX + 2];	/* filename plus /		 	 */
   char *ptr;
 
   name[0] = '/';
@@ -656,7 +663,7 @@ char *s;
 void __diff(fp1, fp2)
 FILE *fp1, *fp2;
 {
-  struct f f1, f2;
+  static struct f f1, f2;
   struct line *l1, *s1, *b1, *l2, *s2, *b2;
   register struct line *ll;
 
@@ -1106,9 +1113,10 @@ void diff_recursive(dir1, dir2)
 char *dir1, *dir2;
 {
   FILE *ls1, *ls2;
-  char file1[PATH_MAX], file2[PATH_MAX];
-  char jointfile1[PATH_MAX], jointfile2[PATH_MAX];
-  char command[PATH_MAX];
+  /* the function is recursive, so the buffers are in the heap (data space) */
+  char *file1 = (char *) xmalloc(PATH_MAX), *file2 = (char *) xmalloc(PATH_MAX);
+  char *jointfile1 = (char *) xmalloc(PATH_MAX), *jointfile2 = (char *) xmalloc(PATH_MAX);
+  char *command = (char *) xmalloc(PATH_MAX);
   int difference, eof1, eof2;
 
   sprintf(command, "ls %s", dir1);
@@ -1179,6 +1187,11 @@ char *dir1, *dir2;
   }
   if (pclose(ls1) != 0) severe_error = 1;
   if (pclose(ls2) != 0) severe_error = 1;
+  free(file1);
+  free(file2);
+  free(jointfile1);
+  free(jointfile2);
+  free(command);
 }
 
 

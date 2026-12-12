@@ -222,7 +222,7 @@ int affirmative(void)
     return ok;
 }
 
-int writable(const struct stat *stp)
+int writable(const __stack struct stat *stp)
 /* True iff the file with the given attributes allows writing.  (And we have
  * a terminal to ask if ok to overwrite.)
  */
@@ -237,7 +237,7 @@ int writable(const struct stat *stp)
 #define PATH_MAX	1024
 #endif
 
-static char *link_islink(struct stat *stp, const char *file)
+static char *link_islink(__stack struct stat *stp, const char *file)
 {
     /* Tell if a file, which stat(2) information in '*stp', has been seen
      * earlier by this function under a different name.  If not return a
@@ -345,8 +345,8 @@ static char *link_islink(struct stat *stp, const char *file)
     return nil;
 }
 
-int trylink(const char *src, const char *dst, struct stat *srcst,
-			struct stat *dstst)
+int trylink(const char *src, const char *dst, __stack struct stat *srcst,
+			__stack struct stat *dstst)
 /* Keep the link structure intact if src has been seen before. */
 {
     char *olddst;
@@ -368,8 +368,8 @@ int trylink(const char *src, const char *dst, struct stat *srcst,
     return linked;
 }
 
-int copy(const char *src, const char *dst, struct stat *srcst,
-			struct stat *dstst)
+int copy(const char *src, const char *dst, __stack struct stat *srcst,
+			__stack struct stat *dstst)
 /* Copy one file to another and copy (some of) the attributes. */
 {
     char buf[CHUNK];
@@ -450,7 +450,7 @@ int copy(const char *src, const char *dst, struct stat *srcst,
 
     /* Copy the little bytes themselves. */
     while ((n= read(srcfd, buf, sizeof(buf))) > 0) {
-	char *bp = buf;
+	__stack char *bp = buf;
 	ssize_t r;
 
 	while (n > 0 && (r= write(dstfd, bp, n)) > 0) {
@@ -542,8 +542,8 @@ int copy(const char *src, const char *dst, struct stat *srcst,
     return 1;
 }
 
-void copy1(const char *src, const char *dst, struct stat *srcst,
-			    struct stat *dstst)
+void copy1(const char *src, const char *dst, __stack struct stat *srcst,
+			    __stack struct stat *dstst)
 /* Inspect the source file and then copy it.  Treatment of symlinks and
  * special files is a bit complicated.  The filetype and link-structure are
  * ignored if (expand && !rflag), symlinks and link-structure are ignored
@@ -678,7 +678,7 @@ void copy1(const char *src, const char *dst, struct stat *srcst,
     }
 }
 
-void remove1(const char *src, struct stat *srcst)
+void remove1(const char *src, __stack struct stat *srcst)
 {
     if (iflag || (!fflag && !writable(srcst))) {
 	fprintf(stderr, "Remove %s? (mode = %03o) ", src,
@@ -692,10 +692,10 @@ void remove1(const char *src, struct stat *srcst)
     }
 }
 
-void link1(const char *src, const char *dst, struct stat *srcst,
-			    struct stat *dstst)
+void link1(const char *src, const char *dst, __stack struct stat *srcst,
+			    __stack struct stat *dstst)
 {
-    pathname_t sym;
+    static pathname_t sym;	/* in the data space */
     const char *p;
 
     if (dstst->st_ino != 0 && (iflag || fflag)) {
@@ -825,11 +825,12 @@ typedef struct entrylist {
     char			*name;
 } entrylist_t;
 
-int eat_dir(const char *dir, entrylist_t **dlist)
+int eat_dir(const char *dir, entrylist_t *__stack *dlist)
 /* Make a linked list of all the names in a directory. */
 {
     DIR *dp;
     struct dirent *entry;
+    entrylist_t *head= nil, *last= nil, *e;
 
     if ((dp= opendir(dir)) == nil) return 0;
 
@@ -837,17 +838,19 @@ int eat_dir(const char *dir, entrylist_t **dlist)
 	if (strcmp(entry->d_name, ".") == 0) continue;
 	if (strcmp(entry->d_name, "..") == 0) continue;
 
-	*dlist= allocate(nil, sizeof(**dlist));
-	(*dlist)->name= allocate(nil, strlen(entry->d_name)+1);
-	strcpy((*dlist)->name, entry->d_name);
-	dlist= &(*dlist)->next;
+	e= allocate(nil, sizeof(*e));
+	e->name= allocate(nil, strlen(entry->d_name)+1);
+	strcpy(e->name, entry->d_name);
+	e->next= nil;
+	if (last == nil) head= e; else last->next= e;
+	last= e;
     }
     closedir(dp);
-    *dlist= nil;
+    *dlist= head;
     return 1;
 }
 
-void chop_dlist(entrylist_t **dlist)
+void chop_dlist(entrylist_t *__stack *dlist)
 /* Chop an entry of a name list. */
 {
     entrylist_t *junk= *dlist;
@@ -861,6 +864,14 @@ void drop_dlist(entrylist_t *dlist)
 /* Get rid of a whole list. */
 {
     while (dlist != nil) chop_dlist(&dlist);
+}
+
+static int statx(const char *path, __stack struct stat *st)
+/* stat or lstat: the call through a pointer to a function would take a
+ * pointer to the data space.
+ */
+{
+    return expand ? stat(path, st) : lstat(path, st);
 }
 
 void do1(pathname_t *src, pathname_t *dst, int depth)
@@ -900,7 +911,7 @@ void do1(pathname_t *src, pathname_t *dst, int depth)
 
     if (action != LINK || !sflag || rflag) {
 	/* Source must exist unless symlinking. */
-	if ((expand ? stat : lstat)(path_name(src), &srcst) < 0) {
+	if (statx(path_name(src), &srcst) < 0) {
 	    report(path_name(src));
 	    return;
 	}
@@ -917,7 +928,7 @@ void do1(pathname_t *src, pathname_t *dst, int depth)
 
     /* Inspect the intended destination unless removing. */
     if (action != REMOVE) {
-	if ((expand ? stat : lstat)(path_name(dst), &dstst) < 0) {
+	if (statx(path_name(dst), &dstst) < 0) {
 	    if (errno != ENOENT) {
 		report(path_name(dst));
 		return;
@@ -1195,12 +1206,14 @@ void usage(void)
     exit(1);
 }
 
-void main(int argc, char **argv)
+void main(int argc, __stack char *__stack *argv)
 {
     int i;
     char *flags;
     struct stat st;
-    pathname_t src, dst;
+    static pathname_t src, dst;	/* in the data space */
+    static char abuf[1024], pbuf[64];
+    char dot[2];
     size_t slash;
 
 #if DEBUG >= 3
@@ -1214,7 +1227,8 @@ void main(int argc, char **argv)
 #endif
 
     /* Call name of this program. */
-    prog_name= basename(argv[0]);
+    strncpy(pbuf, argv[0], sizeof(pbuf) - 1);
+    prog_name= basename(pbuf);
 
     /* Required action. */
     if (strcmp(prog_name, "cp") == 0) {
@@ -1267,7 +1281,7 @@ void main(int argc, char **argv)
     /* Gather flags. */
     i= 1;
     while (i < argc && argv[i][0] == '-') {
-	char *opt= argv[i++] + 1;
+	__stack char *opt= argv[i++] + 1;
 
 	if (opt[0] == '-' && opt[1] == 0) break;	/* -- */
 
@@ -1325,7 +1339,7 @@ void main(int argc, char **argv)
 	break;
     case LINK:
 	/* 'ln dir/file' is to be read as 'ln dir/file .'. */
-	if ((argc - i) == 1 && action == LINK) argv[argc++]= ".";
+	if ((argc - i) == 1 && action == LINK) { dot[0]= '.'; dot[1]= 0; argv[argc++]= dot; }
 	/*FALL THROUGH*/
     default:
 	if ((argc - i) < 2) usage();
@@ -1341,12 +1355,14 @@ void main(int argc, char **argv)
 	 * throw the whole lot into this directory.  This is the
 	 * Right Thing unless you use -r.
 	 */
-	path_add(&dst, argv[argc-1]);
+	strncpy(abuf, argv[argc-1], sizeof(abuf) - 1);
+	path_add(&dst, abuf);
 	slash= path_length(&dst);
 
 	do {
-	    path_add(&src, argv[i]);
-	    path_add(&dst, basename(argv[i]));
+	    strncpy(abuf, argv[i], sizeof(abuf) - 1);
+	    path_add(&src, abuf);
+	    path_add(&dst, basename(abuf));
 
 	    do1(&src, &dst, 0);
 
@@ -1357,8 +1373,12 @@ void main(int argc, char **argv)
     if (action == REMOVE || (argc - i) == 2) {
 	/* Just two files (or many files for rm). */
 	do {
-	    path_add(&src, argv[i]);
-	    if (action != REMOVE) path_add(&dst, argv[i+1]);
+	    strncpy(abuf, argv[i], sizeof(abuf) - 1);
+	    path_add(&src, abuf);
+	    if (action != REMOVE) {
+		strncpy(abuf, argv[i+1], sizeof(abuf) - 1);
+		path_add(&dst, abuf);
+	    }
 
 	    do1(&src, &dst, 0);
 	    path_trunc(&src, 0);

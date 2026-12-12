@@ -22,7 +22,7 @@ PUBLIC int sigaddset_s(sigset_t __stack *set, int sig)
 
   if (set != 0) memcpy_ds(t1, set, sizeof(t1));
   r = sigaddset((set != 0 ? t1 : 0), sig);
-  if (set != 0) memcpy_sd(set, t1, sizeof(t1));
+  if (r >= 0 && set != 0) memcpy_sd(set, t1, sizeof(t1));
   return(r);
 }
 

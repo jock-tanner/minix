@@ -181,7 +181,10 @@ def body(name, ret, params, letters):
         r.append('  r = %s;' % call)
     else:
         r.append('  %s;' % call)
-    r.extend(copyout)
+    # a call that failed has not written its results
+    guard = ret in ('int', 'ssize_t', 'pid_t') and name not in STR2
+    for c in copyout:
+        r.append(c.replace('  if (', '  if (r >= 0 && ', 1) if guard else c)
     if ret != 'void':
         r.append('  return(r);')
     r.append('}')

@@ -19,7 +19,7 @@ int qflag, uflag, sflag, Sflag;
  */
 int outfd = 1;
 
-_PROTOTYPE(int main, (int argc, char **argv));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv));
 _PROTOTYPE(void putchar, (int c));
 _PROTOTYPE(void pstring, (char *s, int len));
 _PROTOTYPE(void pldecimal, (unsigned long d, int digits));
@@ -34,9 +34,10 @@ _PROTOTYPE(void usage, (void));
  */
 int main(argc, argv)
 int argc;
-char **argv;
+__stack char *__stack *argv;
 {
   static time_t t;
+  static char abuf[64], fbuf[128];	/* in the data space */
   struct tm *tm;
   char *format;
   static char time_buf[40];
@@ -47,7 +48,7 @@ char **argv;
 
   i = 1;
   while (i < argc && argv[i][0] == '-') {
-	char *opt = argv[i++] + 1, *end;
+	__stack char *opt = argv[i++] + 1, *end;
 
 	if (opt[0] == '-' && opt[1] == 0) break;
 
@@ -73,7 +74,7 @@ char **argv;
 		}
 		t = strtoul(opt, &end, 10);
 		if (*end != 0) usage();
-		opt = "";
+		opt = end;
 		break;
 	default:
 		usage();
@@ -81,12 +82,16 @@ char **argv;
   }
 
   if (!qflag && i < argc && ('0' <= argv[i][0] && argv[i][0] <= '9')) {
-	t = make_time(argv[i++]);
+	strncpy(abuf, argv[i++], sizeof(abuf) - 1);
+	t = make_time(abuf);
 	sflag = 1;
   }
 
   format = "%c";
-  if (i < argc && argv[i][0] == '+') format = argv[i++] + 1;
+  if (i < argc && argv[i][0] == '+') {
+	strncpy(fbuf, argv[i++] + 1, sizeof(fbuf) - 1);
+	format = fbuf;
+  }
 
   if (i != argc) usage();
 

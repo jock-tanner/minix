@@ -23,7 +23,7 @@ PUBLIC int sigprocmask_ss(int how, const sigset_t __stack *set, sigset_t __stack
 
   if (set != 0) memcpy_ds(t1, set, sizeof(t1));
   r = sigprocmask(how, (set != 0 ? t1 : 0), (oset != 0 ? t2 : 0));
-  if (oset != 0) memcpy_sd(oset, t2, sizeof(t2));
+  if (r >= 0 && oset != 0) memcpy_sd(oset, t2, sizeof(t2));
   return(r);
 }
 

@@ -21,7 +21,7 @@ PUBLIC int stat_ds(const char *path, struct stat __stack *buf)
   int r;
 
   r = stat(path, (buf != 0 ? t1 : 0));
-  if (buf != 0) memcpy_sd(buf, t1, sizeof(t1));
+  if (r >= 0 && buf != 0) memcpy_sd(buf, t1, sizeof(t1));
   return(r);
 }
 

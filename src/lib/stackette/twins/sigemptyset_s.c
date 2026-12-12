@@ -21,7 +21,7 @@ PUBLIC int sigemptyset_s(sigset_t __stack *set)
   int r;
 
   r = sigemptyset((set != 0 ? t1 : 0));
-  if (set != 0) memcpy_sd(set, t1, sizeof(t1));
+  if (r >= 0 && set != 0) memcpy_sd(set, t1, sizeof(t1));
   return(r);
 }
 

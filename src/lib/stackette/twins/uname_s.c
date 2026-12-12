@@ -21,7 +21,7 @@ PUBLIC int uname_s(struct utsname __stack *name)
   int r;
 
   r = uname((name != 0 ? t1 : 0));
-  if (name != 0) memcpy_sd(name, t1, sizeof(t1));
+  if (r >= 0 && name != 0) memcpy_sd(name, t1, sizeof(t1));
   return(r);
 }
 

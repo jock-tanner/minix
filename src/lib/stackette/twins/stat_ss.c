@@ -26,7 +26,7 @@ PUBLIC int stat_ss(const char __stack *path, struct stat __stack *buf)
 	t1[sizeof(t1) - 1] = 0;
   }
   r = stat((path != 0 ? t1 : 0), (buf != 0 ? t2 : 0));
-  if (buf != 0) memcpy_sd(buf, t2, sizeof(t2));
+  if (r >= 0 && buf != 0) memcpy_sd(buf, t2, sizeof(t2));
   return(r);
 }
 

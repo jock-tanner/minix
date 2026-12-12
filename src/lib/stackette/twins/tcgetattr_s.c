@@ -21,7 +21,7 @@ PUBLIC int tcgetattr_s(int fd, struct termios __stack *termios_p)
   int r;
 
   r = tcgetattr(fd, (termios_p != 0 ? t1 : 0));
-  if (termios_p != 0) memcpy_sd(termios_p, t1, sizeof(t1));
+  if (r >= 0 && termios_p != 0) memcpy_sd(termios_p, t1, sizeof(t1));
   return(r);
 }
 

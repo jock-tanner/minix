@@ -21,7 +21,7 @@ PUBLIC int pipe_s(int __stack *fildes)
   int r;
 
   r = pipe((fildes != 0 ? t1 : 0));
-  if (fildes != 0) memcpy_sd(fildes, t1, sizeof(t1));
+  if (r >= 0 && fildes != 0) memcpy_sd(fildes, t1, sizeof(t1));
   return(r);
 }
 

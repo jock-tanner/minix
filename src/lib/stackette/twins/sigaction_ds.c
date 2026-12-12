@@ -21,7 +21,7 @@ PUBLIC int sigaction_ds(int sig, const struct sigaction *act, struct sigaction _
   int r;
 
   r = sigaction(sig, act, (oact != 0 ? t1 : 0));
-  if (oact != 0) memcpy_sd(oact, t1, sizeof(t1));
+  if (r >= 0 && oact != 0) memcpy_sd(oact, t1, sizeof(t1));
   return(r);
 }
 

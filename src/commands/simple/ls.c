@@ -157,7 +157,7 @@ char *idname(unsigned id, enum whatmap map)
 	if (i == nil || id != i->id) {
 		/* Not found, go look in the password or group map. */
 		char *name= nil;
-		char noname[3 * sizeof(uid_t)];
+		static char noname[3 * sizeof(uid_t)];	/* in the data space */
 
 		if (!present('n')) {
 			if (map == PASSWD) {
@@ -379,7 +379,8 @@ char *permissions(struct file *f)
 
 void numeral(int i, char **pp)
 {
-	char itoa[3*sizeof(int)], *a=itoa;
+	static char itoa[3*sizeof(int)];
+	char *a=itoa;
 
 	do *a++ = i%10 + '0'; while ((i/=10) > 0);
 
@@ -393,9 +394,10 @@ char *cxsize(struct file *f)
 /* Try and fail to turn a 32 bit size into 4 readable characters. */
 {
 	static char siz[] = "1.2m";
-	char *p= siz;
+	static char *p;
 	off_t z;
 
+	p= siz;
 	siz[1]= siz[2]= siz[3]= 0;
 
 	if (f->size <= 5*K) {	/* <= 5K prints as is. */
@@ -447,15 +449,14 @@ char *cxsize(struct file *f)
 static int (*CMP)(struct file *f1, struct file *f2);
 static int (*rCMP)(struct file *f1, struct file *f2);
 
-static void mergesort(struct file **al)
-/* This is either a stable mergesort, or thermal noise, I'm no longer sure.
- * It must be called like this: if (L != nil && L->next != nil) mergesort(&L);
- */
+static struct file *msort(struct file *list)
+/* A stable mergesort of a list, it returns the new head. */
 {
-	/* static */ struct file *l1, **mid;  /* Need not be local */
-	struct file *l2;
+	struct file *l1, *l2, *head, *tail, *pick, **mid;
 
-	l1= *(mid= &(*al)->next);
+	if (list == nil || list->next == nil) return list;
+
+	l1= *(mid= &list->next);
 	do {
 		if ((l1= l1->next) == nil) break;
 		mid= &(*mid)->next;
@@ -464,23 +465,30 @@ static void mergesort(struct file **al)
 	l2= *mid;
 	*mid= nil;
 
-	if ((*al)->next != nil) mergesort(al);
-	if (l2->next != nil) mergesort(&l2);
+	list= msort(list);
+	l2= msort(l2);
 
-	l1= *al;
-	for (;;) {
-		if ((*CMP)(l1, l2) <= 0) {
-			if ((l1= *(al= &l1->next)) == nil) {
-				*al= l2;
-				break;
-			}
+	head= tail= nil;
+	while (list != nil && l2 != nil) {
+		if ((*CMP)(list, l2) <= 0) {
+			pick= list;
+			list= list->next;
 		} else {
-			*al= l2;
-			l2= *(al= &l2->next);
-			*al= l1;
-			if (l2 == nil) break;
+			pick= l2;
+			l2= l2->next;
 		}
+		if (tail == nil) head= pick; else tail->next= pick;
+		tail= pick;
 	}
+	pick= list != nil ? list : l2;
+	if (tail == nil) head= pick; else tail->next= pick;
+	return head;
+}
+
+static void mergesort(struct file **al)
+/* Sort the list *al, it is called with a list of at least two files. */
+{
+	*al= msort(*al);
 }
 
 int namecmp(struct file *f1, struct file *f2)
@@ -958,27 +966,36 @@ int print(struct file *flist, int nplin, int doit)
 enum depth { SURFACE, SURFACE1, SUBMERGED };
 enum state { BOTTOM, SINKING, FLOATING };
 
-void listfiles(struct file *flist, enum depth depth, enum state state)
+void listfiles(struct file *flist0, enum depth depth, enum state state)
 /* Main workhorse of ls, it sorts and prints the list of files.  Flags:
  * depth: working with the command line / just one file / listing dir.
  * state: How "recursive" do we have to be.
  */
 {
-	struct file *dlist= nil, **afl= &flist, **adl= &dlist;
+	/* The list heads are cells in the data space, a pointer to a local would
+	 * point to the stack space.
+	 */
+	struct file **fl= (struct file **) allocate(sizeof(*fl));
+	struct file **dl= (struct file **) allocate(sizeof(*dl));
+	struct file **afl= fl, **adl= dl;
 	int nplin;
 	static int white = 1;	/* Nothing printed yet. */
 
 	/* Flush everything previously printed, so new error output will
 	 * not intermix with files listed earlier.
 	 */
+	*fl= flist0;
+	*dl= nil;
 	fflush(stdout);
 
 	if (field != 0 || state != BOTTOM) {	/* Need stat(2) info. */
 		while (*afl != nil) {
 			static struct stat st;
 			int r, didx;
+			static int tmpidx;	/* in the data space */
 
-			addpath(&didx, (*afl)->name);
+			addpath(&tmpidx, (*afl)->name);
+			didx= tmpidx;
 
 			if ((r= status(path, &st)) < 0
 #ifdef S_IFLNK
@@ -995,15 +1012,15 @@ void listfiles(struct file *flist, enum depth depth, enum state state)
 			delpath(didx);
 		}
 	}
-	sort(&flist);
+	sort(fl);
 
 	if (depth == SUBMERGED && (field & (L_BLOCKS | L_LONG))) {
-		printf("total %ld\n", nblk2k(countblocks(flist)));
+		printf("total %ld\n", nblk2k(countblocks((*fl))));
 	}
 
 	if (state == SINKING || depth == SURFACE1) {
 	/* Don't list directories themselves, list their contents later. */
-		afl= &flist;
+		afl= fl;
 		while (*afl != nil) {
 			if (((*afl)->mode & S_IFMT) == S_IFDIR) {
 				pushfile(adl, popfile(afl));
@@ -1014,51 +1031,56 @@ void listfiles(struct file *flist, enum depth depth, enum state state)
 		}
 	}
 
-	if ((nfiles= countfiles(flist)) > 0) {
+	if ((nfiles= countfiles((*fl))) > 0) {
 		/* Print files in how many columns? */
 		nplin= !present('C') ? 1 : nfiles < MAXCOLS ? nfiles : MAXCOLS;
 
-		while (!print(flist, nplin, 0)) nplin--;	/* Try first */
+		while (!print((*fl), nplin, 0)) nplin--;	/* Try first */
 
-		print(flist, nplin, 1);		/* Then do it! */
+		print((*fl), nplin, 1);		/* Then do it! */
 		white = 0;
 	}
 
-	while (flist != nil) {	/* Destroy file list */
-		if (state == FLOATING && (flist->mode & S_IFMT) == S_IFDIR) {
+	while ((*fl) != nil) {	/* Destroy file list */
+		if (state == FLOATING && ((*fl)->mode & S_IFMT) == S_IFDIR) {
 			/* But keep these directories for ls -R. */
-			pushfile(adl, popfile(&flist));
+			pushfile(adl, popfile(fl));
 			adl= &(*adl)->next;
 		} else {
-			delfile(popfile(&flist));
+			delfile(popfile(fl));
 		}
 	}
 
-	while (dlist != nil) {	/* List directories */
-		if (dotflag(dlist->name) != 'a' || depth != SUBMERGED) {
+	while ((*dl) != nil) {	/* List directories */
+		if (dotflag((*dl)->name) != 'a' || depth != SUBMERGED) {
 			int didx;
+			static int tmpidx;
 
-			addpath(&didx, dlist->name);
+			addpath(&tmpidx, (*dl)->name);
+			didx= tmpidx;
 
-			flist= nil;
-			if (adddir(&flist, path)) {
+			(*fl)= nil;
+			if (adddir(fl, path)) {
 				if (depth != SURFACE1) {
 					if (!white) putchar('\n');
 					printf("%s:\n", path);
 					white = 0;
 				}
-				listfiles(flist, SUBMERGED,
+				listfiles((*fl), SUBMERGED,
 					state == FLOATING ? FLOATING : BOTTOM);
 			}
 			delpath(didx);
 		}
-		delfile(popfile(&dlist));
+		delfile(popfile(dl));
 	}
+	free((void *) fl);
+	free((void *) dl);
 }
 
-int main(int argc, char **argv)
+int main(int argc, __stack char *__stack *argv)
 {
-	struct file *flist= nil, **aflist= &flist;
+	static struct file *flist= nil, **aflist= &flist;
+	static char abuf[1024];	/* in the data space */
 	enum depth depth;
 	char *lsflags;
 	struct winsize ws;
@@ -1066,7 +1088,8 @@ int main(int argc, char **argv)
 	uid= geteuid();
 	gid= getegid();
 
-	if ((arg0= strrchr(argv[0], '/')) == nil) arg0= argv[0]; else arg0++;
+	strncpy(abuf, argv[0], sizeof(abuf) - 1);
+	if ((arg0= strrchr(abuf, '/')) == nil) arg0= abuf; else arg0++;
 	argv++;
 
 	if (strcmp(arg0, "ls") != 0) {
@@ -1083,7 +1106,8 @@ int main(int argc, char **argv)
 			argv++;
 			break;
 		}
-		setflags(*argv++ + 1);
+		strncpy(abuf, *argv++ + 1, sizeof(abuf) - 1);
+		setflags(abuf);
 	}
 
 	istty= isatty(1);
@@ -1140,7 +1164,8 @@ int main(int argc, char **argv)
 		if (argv[1] == nil && !(field & L_DIR)) depth= SURFACE1;
 
 		do {
-			pushfile(aflist, newfile(*argv++));
+			strncpy(abuf, *argv++, sizeof(abuf) - 1);
+			pushfile(aflist, newfile(abuf));
 			aflist= &(*aflist)->next;
 		} while (*argv!=nil);
 	}

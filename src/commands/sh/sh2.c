@@ -722,7 +722,7 @@ int
 collect(c, c1)
 register c, c1;
 {
-	char s[2];
+	static char s[2];
 
 	*e.linep++ = c;
 	while ((c = getc(c1)) != c1) {
@@ -745,7 +745,7 @@ int
 dual(c)
 register c;
 {
-	char s[3];
+	static char s[3];
 	register char *cp = s;
 
 	*cp++ = c;

@@ -89,6 +89,7 @@ $(eval $(call comp,simple,$(M)/src/commands/simple,-I$(M)/src/commands/simple -I
 $(eval $(call comp,inet,$(M)/src/inet,-I$(M)/src/inet -I$(M)/src/inet/generic -I$(M)/src))
 $(eval $(call comp,inet_generic,$(M)/src/inet/generic,-I$(M)/src/inet -I$(M)/src/inet/generic -I$(M)/src))
 $(W)/simple/ls.o: CC += -D__minix=1
+$(sh_OBJ): CC += -Vk -D_ADDRSPACE
 $(eval $(call comp,telnetd,$(M)/src/commands/telnetd,-I$(M)/src/commands/telnetd -I$(M)/src))
 $(eval $(call comp,telnet,$(M)/src/commands/telnet,-I$(M)/src/commands/telnet -I$(M)/src))
 $(eval $(call comp,rlogind,$(M)/src/commands/rlogind,-I$(M)/src/commands/rlogind -I$(M)/src))
@@ -138,7 +139,7 @@ $(W)/init.aout: $(W)/init/init.o $(LINKDEP)
 	$(MKPROC) $@ $< -- --stack 0x2000 >/dev/null
 $(W)/bin/sh: $(sh_OBJ) $(LINKDEP)
 	@mkdir -p $(@D)
-	$(MKPROC) $@ $(sh_OBJ) -- --stack 0x2000 --heap 0x4000 >/dev/null
+	$(MKPROC) $@ $(sh_OBJ) -- --stkspace 0x3000 --heap 0x6000 >/dev/null
 $(W)/bin/ethtest: $(W)/ethtest/ethtest.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stack 0x2000 >/dev/null

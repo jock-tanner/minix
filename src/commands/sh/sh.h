@@ -50,7 +50,7 @@ typedef char * xint;	/* base type of jmp_buf, for broken compilers */
 #define	NOBLOCK	((struct op *)NULL)
 #define	NOWORD	((char *)NULL)
 #define	NOWORDS	((char **)NULL)
-#define	NOPIPE	((int *)NULL)
+#define	NOPIPE	((__stack int *)NULL)
 
 /*
  * Description of a command or an operation on commands.
@@ -260,7 +260,7 @@ _PROTOTYPE(int assign , (char *s , int cf ));
 _PROTOTYPE(void putvlist , (int f , int out ));
 _PROTOTYPE(int eqname , (char *n1 , char *n2 ));
 
-_PROTOTYPE(int execute , (struct op *t , int *pin , int *pout , int act ));
+_PROTOTYPE(int execute , (struct op *t , __stack int *pin , __stack int *pout , int act ));
 
 /* -------- io.h -------- */
 /* io buffer */
@@ -342,8 +342,8 @@ _PROTOTYPE(void closeall , (void));
  */
 _PROTOTYPE(void pushio , (struct ioarg *argp , int (*fn)()));
 _PROTOTYPE(int remap , (int fd ));
-_PROTOTYPE(int openpipe , (int *pv ));
-_PROTOTYPE(void closepipe , (int *pv ));
+_PROTOTYPE(int openpipe , (__stack int *pv ));
+_PROTOTYPE(void closepipe , (__stack int *pv ));
 _PROTOTYPE(struct io *setbase , (struct io *ip ));
 
 extern	struct	ioarg	temparg;	/* temporary for PUSHIO */
@@ -379,5 +379,6 @@ _PROTOTYPE(void freecell , (char *cp ));
 
 Extern	int	areanum;	/* current allocation area */
 
+#define	NEWJB()	((xint *)getcell(sizeof(jmp_buf)))
 #define	NEW(type) (type *)getcell(sizeof(type))
 #define	DELETE(obj)	freecell((char *)obj)

@@ -39,7 +39,7 @@ static	char	*signame[] = {
 #define	NSIGNAL (sizeof(signame)/sizeof(signame[0]))
 
 
-_PROTOTYPE(static int forkexec, (struct op *t, int *pin, int *pout, int act, char **wp, int *pforked ));
+_PROTOTYPE(static int forkexec, (struct op *t, __stack int *pin, __stack int *pout, int act, char **wp, __stack int *pforked ));
 _PROTOTYPE(static int parent, (void));
 _PROTOTYPE(int iosetup, (struct ioword *iop, int pipein, int pipeout ));
 _PROTOTYPE(static void echo, (char **wp ));
@@ -75,14 +75,14 @@ _PROTOTYPE(int dotimes, (void));
 int
 execute(t, pin, pout, act)
 register struct op *t;
-int *pin, *pout;
+__stack int *pin, *pout;
 int act;
 {
 	register struct op *t1;
 	int i, pv[2], rv, child, a;
 	char *cp, **wp, **wp2;
 	struct var *vp;
-	struct brkcon bc;
+	struct brkcon *bc;
 
 	if (t == NULL)
 		return(0);
@@ -162,10 +162,11 @@ int act;
 				;			
 		}
 		vp = lookup(t->str);
-		while (setjmp(bc.brkpt))
+		bc = NEW(struct brkcon);
+		while (setjmp(bc->brkpt))
 			if (isbreak)
 				goto broken;
-		brkset(&bc);
+		brkset(bc);
 		for (t1 = t->left; i-- && *wp != NULL;) {
 			setval(vp, *wp++);
 			rv = execute(t1, pin, pout, 0);
@@ -175,10 +176,11 @@ int act;
 
 	case TWHILE:
 	case TUNTIL:
-		while (setjmp(bc.brkpt))
+		bc = NEW(struct brkcon);
+		while (setjmp(bc->brkpt))
 			if (isbreak)
 				goto broken;
-		brkset(&bc);
+		brkset(bc);
 		t1 = t->left;
 		while ((execute(t1, pin, pout, 0) == 0) == (t->type == TWHILE))
 			rv = execute(t->right, pin, pout, 0);
@@ -235,10 +237,10 @@ broken:
 static int
 forkexec(t, pin, pout, act, wp, pforked)
 register struct op *t;
-int *pin, *pout;
+__stack int *pin, *pout;
 int act;
 char **wp;
-int *pforked;
+__stack int *pforked;
 {
 	int i, rv, (*shcom)();
 	register int f;
@@ -629,7 +631,7 @@ int (*f)();
 	struct op *otree;
 	struct wdblock *swdlist;
 	struct wdblock *siolist;
-	jmp_buf ev, rt;
+	xint *ev, *rt;
 	xint *ofail;
 	int rv;
 
@@ -639,6 +641,8 @@ int (*f)();
 	otree = outtree;
 	ofail = failpt;
 	rv = -1;
+	ev = NEWJB();
+	rt = NEWJB();
 	if (newenv(setjmp(errpt = ev)) == 0) {
 		wdlist = 0;
 		iolist = 0;
@@ -749,7 +753,7 @@ doexec(t)
 register struct op *t;
 {
 	register i;
-	jmp_buf ex;
+	xint *ex;
 	xint *ofail;
 
 	t->ioact = NULL;
@@ -759,6 +763,7 @@ register struct op *t;
 		return(1);
 	execflg = 1;
 	ofail = failpt;
+	ex = NEWJB();
 	if (setjmp(failpt = ex) == 0)
 		execute(t, NOPIPE, NOPIPE, FEXEC);
 	failpt = ofail;

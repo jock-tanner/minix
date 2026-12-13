@@ -39,29 +39,31 @@ eval(ap, f)
 register char **ap;
 int f;
 {
-	struct wdblock *wb;
+	struct wdblock **wbh;
 	char **wp;
 	char **wf;
-	jmp_buf ev;
+	xint *ev;
 
+	wbh = (struct wdblock **) getcell(sizeof(*wbh));
+	ev = NEWJB();
 	wp = NULL;
-	wb = NULL;
+	(*wbh) = NULL;
 	wf = NULL;
 	if (newenv(setjmp(errpt = ev)) == 0) {
 		while (*ap && isassign(*ap))
-			expand(*ap++, &wb, f & ~DOGLOB);
+			expand(*ap++, wbh, f & ~DOGLOB);
 		if (flag['k']) {
 			for (wf = ap; *wf; wf++) {
 				if (isassign(*wf))
-					expand(*wf, &wb, f & ~DOGLOB);
+					expand(*wf, wbh, f & ~DOGLOB);
 			}
 		}
-		for (wb = addword((char *)0, wb); *ap; ap++) {
+		for ((*wbh) = addword((char *)0, (*wbh)); *ap; ap++) {
 			if (!flag['k'] || !isassign(*ap))
-				expand(*ap, &wb, f & ~DOKEY);
+				expand(*ap, wbh, f & ~DOKEY);
 		}
-		wb = addword((char *)0, wb);
-		wp = getwords(wb);
+		(*wbh) = addword((char *)0, (*wbh));
+		wp = getwords((*wbh));
 		quitenv();
 	} else
 		gflg = 1;
@@ -93,13 +95,14 @@ evalstr(cp, f)
 register char *cp;
 int f;
 {
-	struct wdblock *wb;
+	struct wdblock **wbh;
 
-	wb = NULL;
-	if (expand(cp, &wb, f)) {
-		if (wb == NULL || wb->w_nword == 0 || (cp = wb->w_words[0]) == NULL)
+	wbh = (struct wdblock **) getcell(sizeof(*wbh));
+	*wbh = NULL;
+	if (expand(cp, wbh, f)) {
+		if (*wbh == NULL || (*wbh)->w_nword == 0 || (cp = (*wbh)->w_words[0]) == NULL)
 			cp = "";
-		DELETE(wb);
+		DELETE(*wbh);
 	} else
 		cp = NULL;
 	return(cp);
@@ -111,8 +114,9 @@ register char *cp;
 register struct wdblock **wbp;
 int f;
 {
-	jmp_buf ev;
+	xint *ev;
 
+	ev = NEWJB();
 	gflg = 0;
 	if (cp == NULL)
 		return(0);
@@ -488,8 +492,8 @@ register char *pp;
 	register char *np, *cp;
 	char *name, *gp, *dp;
 	int dn, j, n, k;
-	struct direct ent[NDENT];
-	char dname[NAME_MAX+1];
+	static struct direct ent[NDENT];
+	static char dname[NAME_MAX+1];
 	struct stat dbuf;
 
 	for (np = we; np != pp; pp--)

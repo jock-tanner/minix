@@ -458,7 +458,7 @@ register int fd;
 
 int
 openpipe(pv)
-register int *pv;
+register __stack int *pv;
 {
 	register int i;
 
@@ -469,7 +469,7 @@ register int *pv;
 
 void
 closepipe(pv)
-register int *pv;
+register __stack int *pv;
 {
 	if (pv != NULL) {
 		close(*pv++);
@@ -557,12 +557,13 @@ register char *s;
 int ec;
 {
 	int tf;
-	char tname[30];
+	static char tname[30];
 	register c;
-	jmp_buf ev;
-	char line [LINELIM+1];
+	xint *ev;
+	static char line [LINELIM+1];
 	char *next;
 
+	ev = NEWJB();
 	tempname(tname);
 	*name = strsave(tname, areanum);
 	tf = creat(tname, 0600);
@@ -616,9 +617,10 @@ int xdoll;
 		return (-1);
 	if (xdoll) {
 		char c;
-		char tname[30];
-		jmp_buf ev;
+		static char tname[30];
+		xint *ev;
 
+		ev = NEWJB();
 		tempname(tname);
 		if ((tf = creat(tname, 0600)) < 0)
 			return (-1);

@@ -31,23 +31,33 @@ char	search[] = ":/bin:/usr/bin";
 
 _PROTOTYPE(void (*qflag), (int)) = SIG_IGN;
 
-_PROTOTYPE(int main, (int argc, char **argv ));
+_PROTOTYPE(int main, (int argc, __stack char *__stack *argv0 ));
 _PROTOTYPE(int newfile, (char *s ));
 _PROTOTYPE(static char *findeq, (char *cp ));
 _PROTOTYPE(static char *cclass, (char *p, int sub ));
 _PROTOTYPE(void initarea, (void));
 
-int main(argc, argv)
+int main(argc, argv0)
 int argc;
-register char **argv;
+__stack char *__stack *argv0;
 {
 	register int f;
 	register char *s;
 	int cflag;
 	char *name, **ap;
+	char **argv;
 	int (*iof)();
 
 	initarea();
+
+	/* argv is built in the stack space: copy it into the data space */
+	argv = (char **) space((argc + 1) * sizeof(char *));
+	for (f = 0; f < argc; f++) {
+		argv[f] = space(strlen_s(argv0[f]) + 1);
+		strcpy_ds(argv[f], argv0[f]);
+	}
+	argv[argc] = NULL;
+
 	if ((ap = environ) != NULL) {
 		while (*ap)
 			assign(*ap++, !COPYV);
@@ -184,7 +194,7 @@ void
 setdash()
 {
 	register char *cp, c;
-	char m['z'-'a'+1];
+	static char m['z'-'a'+1];
 
 	cp = m;
 	for (c='a'; c<='z'; c++)
@@ -217,7 +227,7 @@ void
 onecommand()
 {
 	register i;
-	jmp_buf m1;
+	static jmp_buf m1;
 
 	while (e.oenv)
 		quitenv();

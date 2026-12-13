@@ -42,6 +42,11 @@ register int ec;
 			c = readc();
 			if (c == '\n' && ec != '\"')
 				return(getc(ec));
+			if (ec == '\"' && c != 0 && !any(c, "$`\"\\\n")) {
+				/* in double quotes the backslash stays */
+				unget(c);
+				return('\\');
+			}
 			c |= QUOTE;
 		}
 	}

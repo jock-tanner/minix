@@ -145,6 +145,10 @@ _PROTOTYPE( char *crypt, (const char *_key, const char *_salt)		);
 #endif
 
 #ifdef __stackette
+#ifdef _ADDRSPACE
+extern __stack char *__stack *_stkargv;
+_PROTOTYPE( char **_copyargv, (int _argc, __stack char *__stack *_argv)	);
+#endif
 #include <minix/twins.h>
 #endif
 

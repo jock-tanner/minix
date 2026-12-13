@@ -72,6 +72,22 @@ vir_bytes addr;
 					((addr & (PAGE_SIZE - 1)) >> 1));
 }
 
+PRIVATE unsigned *dword(rp, addr)
+struct proc *rp;
+vir_bytes addr;
+{
+/* The place of the word at the address in the data space, also of a process
+ * with a separate stack space: the jump buffer of setjmp is there.
+ */
+  struct mem_map *mp = &rp->p_map[D];
+  unsigned vc = addr >> PAGE_SHIFT;
+
+  if ((addr & 1) != 0 || vc < mp->mem_vir || vc - mp->mem_vir >= mp->mem_len)
+	return((unsigned *) NULL);
+  return(window(WIN_USER, mp->mem_phys + (vc - mp->mem_vir)) +
+					((addr & (PAGE_SIZE - 1)) >> 1));
+}
+
 PUBLIC unsigned uread(rp, addr)
 struct proc *rp;
 vir_bytes addr;
@@ -559,12 +575,18 @@ PRIVATE void do_setjmp(rp)
 struct proc *rp;
 {
   unsigned buf = uread(rp, rp->p_reg.fp);
-  int ok;
+  unsigned *w;
+  unsigned v[4];
+  int i, ok = 1;
 
-  ok = uwrite(rp, buf, rread(rp, rp->p_reg.rsp)) == OK;
-  ok = ok && uwrite(rp, buf + 2, rread(rp, rp->p_reg.rsp + 2)) == OK;
-  ok = ok && uwrite(rp, buf + 4, rp->p_reg.rsp + 4) == OK;
-  ok = ok && uwrite(rp, buf + 6, rp->p_reg.fp) == OK;
+  v[0] = rread(rp, rp->p_reg.rsp);
+  v[1] = rread(rp, rp->p_reg.rsp + 2);
+  v[2] = rp->p_reg.rsp + 4;
+  v[3] = rp->p_reg.fp;
+  for (i = 0; i < 4; i++) {
+	if ((w = dword(rp, buf + 2 * i)) == NULL) { ok = 0; break; }
+	*w = v[i];
+  }
   upush(rp, ok ? 0 : 0xffff);
 }
 
@@ -573,14 +595,23 @@ struct proc *rp;
 {
   unsigned buf = uread(rp, rp->p_reg.fp);
   unsigned val = uread(rp, rp->p_reg.fp + 2);
-  unsigned ip, pfp, rsp, psp;
+  unsigned ip, pfp, rsp, psp, *w;
+  unsigned v[4];
+  int i;
 
-  ip = uread(rp, buf);
-  pfp = uread(rp, buf + 2);
-  rsp = uread(rp, buf + 4);
-  psp = uread(rp, buf + 6);
+  for (i = 0; i < 4; i++) {
+	if (buf == 0xffff || (w = dword(rp, buf + 2 * i)) == NULL) {
+		upush(rp, 0xffff);
+		return;
+	}
+	v[i] = *w;
+  }
+  ip = v[0];
+  pfp = v[1];
+  rsp = v[2];
+  psp = v[3];
   /* the frame of setjmp must be alive: not below the caller of longjmp */
-  if (buf == 0xffff || rsp < rp->p_reg.rsp + 4 || psp == 0xffff) {
+  if (rsp < rp->p_reg.rsp + 4 || psp == 0xffff) {
 	upush(rp, 0xffff);
 	return;
   }

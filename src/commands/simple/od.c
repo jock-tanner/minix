@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 
 int bflag, cflag, dflag, oflag, xflag, hflag, vflag;
@@ -136,7 +137,7 @@ int k;
 void dumpfile()
 {
   int k;
-  short *words;
+  static short *words;
 
   while ((k = getwords(&words))) {	/* 'k' is # bytes read */
 	if (!vflag) {		/* ensure 'lazy' evaluation */
@@ -311,4 +312,10 @@ long l;
 void usage()
 {
   fprintf(stderr, "Usage: od [-bcdhovx] [file] [ [+] offset [.] [b] ]\n");
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

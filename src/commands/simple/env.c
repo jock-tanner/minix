@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <minix/sepmain.h>
 
 int main(int argc, char **argv)
 {
@@ -80,4 +81,10 @@ int main(int argc, char **argv)
 			util, strerror(err));
 		return err == ENOENT ? 127 : 126;
 	}
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

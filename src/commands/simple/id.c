@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <limits.h>
+#include <minix/sepmain.h>
 
 _PROTOTYPE(int main, (void));
 
@@ -104,4 +105,10 @@ int main()
 
   printf("\n");
   return(0);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

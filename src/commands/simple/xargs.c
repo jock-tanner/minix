@@ -60,6 +60,7 @@ typedef unsigned u_int;
 #else
 #include "pathnames.h"
 #endif
+#include <minix/sepmain.h>
 
 #ifndef ARG_MAX
 #define ARG_MAX		(sizeof(int) == 2 ? 4096 : 128 * 1024)
@@ -422,4 +423,10 @@ void err(const char *fmt, ...)
 	(void)fprintf(stderr, "\n");
 	exit(1);
 	/* NOTREACHED */
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

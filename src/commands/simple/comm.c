@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <minix/minlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 #define BUFFER_SIZE (512)
 #define LINMAX (600)
@@ -203,4 +204,10 @@ int col;
 {
   if (colflgs[col]) while (readline(col))
 		putcol(col, lines[col]);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

@@ -40,6 +40,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <limits.h>
+#include <minix/sepmain.h>
 
 #define OPEN_FILES	(OPEN_MAX-4)	/* Nr of open files per process */
 #if __minix_vmd
@@ -312,7 +313,7 @@ int main(argc, argv)
 int argc;
 char *argv[];
 {
-  int arg_count = 1;		/* Offset in argv */
+  static int arg_count = 1;		/* Offset in argv */
   struct stat st;
   register char *ptr;		/* Ptr to *argv in use */
   register int fd;
@@ -669,7 +670,7 @@ int cmp_fields(el1, el2)
 register char *el1, *el2;
 {
   int i, ret;
-  char line1[LINE_SIZE], line2[LINE_SIZE];
+  static char line1[LINE_SIZE], line2[LINE_SIZE];
 
   for (i = 0; i < field_cnt; i++) {	/* Setup line parts */
 	build_field(line1, &fields[i + 1], el1);
@@ -1088,7 +1089,7 @@ int file_cnt;
 void uniq_lines(merg)
 register MERGE *merg;
 {
-  char lastline[LINE_SIZE];	/* Buffer to hold last line */
+  static char lastline[LINE_SIZE];	/* Buffer to hold last line */
 
   for (;;) {
 	put_line(merg->line);	/* Print this line */
@@ -1112,7 +1113,7 @@ int fd;
 char *file;
 {
   register MERGE *merg;		/* 1 file only */
-  char lastline[LINE_SIZE];	/* Save last line */
+  static char lastline[LINE_SIZE];	/* Save last line */
   register int ret;		/* ret status of compare */
 
   if (fd == 0) file = "stdin";
@@ -1190,4 +1191,10 @@ int dummy;			/* to satisfy the prototype */
   only_merge = FALSE;
   for (i = 0; i < 26; i++) (void) unlink(file_name(i));
   exit(2);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

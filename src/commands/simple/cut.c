@@ -27,6 +27,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 #define MAX_FIELD	80	/* Pointers to the beginning of each field
 			 * are stored in columns[], if a line holds
@@ -307,4 +308,10 @@ char *argv[];
   }
 
   return(exit_status);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

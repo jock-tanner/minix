@@ -16,6 +16,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 char buffer[BUFSIZ];
 int uflag = 1;			/* default is union of -d and -u outputs */
@@ -192,4 +193,10 @@ int count;
 	}
   }
   return(ct);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 #define EOS '\0'
 
@@ -73,4 +74,10 @@ char *argv[];
   /* Print the resultant string. */
   printf("%s\n", result_string);
   return(0);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

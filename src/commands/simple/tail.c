@@ -56,10 +56,9 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 /* External interfaces that should have been standardized into <getopt.h> */
-extern char *optarg;
-extern int optind;
 
 /* We expect this constant to be defined in <limits.h> in a Posix program,
  * but we'll specify it here just in case it's been left out.
@@ -92,7 +91,7 @@ char *argv[];
   int nflag = FALSE;
   int fflag = FALSE;
   int number = -DEFAULT_COUNT;
-  char *suffix;
+  static char *suffix;
   int opt;
   struct stat stat_buf;
 
@@ -356,4 +355,10 @@ void usage()
 {
   fputs("Usage: tail [-f] [-c number | -n number] [file]\n", stderr);
   exit(FAILURE);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

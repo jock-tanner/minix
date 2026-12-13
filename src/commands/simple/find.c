@@ -15,6 +15,7 @@
 #include <dirent.h>
 #include <limits.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 /*######################## DEFINITIONS ##############################*/
 
@@ -271,9 +272,9 @@ void find(path, pred, last)
 char *path, *last;
 struct node *pred;
 {
-  char spath[PATH_MAX];
+  char *spath = (char *) malloc(PATH_MAX);
   register char *send = spath, *p;
-  struct stat st;
+  struct stat *st = (struct stat *) malloc(sizeof(struct stat));
   DIR *dp;
   struct dirent *de;
 
@@ -284,27 +285,33 @@ struct node *pred;
 	while (*send++ = *path++) {
 	}
 
-  if (LSTAT(spath, &st) == -1)
+  if (LSTAT(spath, st) == -1)
 	nonfatal("can't get status of ", spath);
   else {
 	switch (xdev_flag) {
 	  case 0:
 		break;
 	  case 1:
-		if (st.st_dev != devnr) return;
+		if (st->st_dev != devnr) {
+			free(st);
+			free(spath);
+			return;
+		}
 		break;
 	  case 2:		/* set current device number */
 		xdev_flag = 1;
-		devnr = st.st_dev;
+		devnr = st->st_dev;
 		break;
 	}
 
 	prune_here = 0;
-	if (!depth_flag && check(spath, &st, pred, last) && needprint)
+	if (!depth_flag && check(spath, st, pred, last) && needprint)
 		printf("%s\n", spath);
-	if (!prune_here && (st.st_mode & S_IFMT) == S_IFDIR) {
+	if (!prune_here && (st->st_mode & S_IFMT) == S_IFDIR) {
 		if ((dp = opendir(spath)) == NULL) {
 			nonfatal("can't read directory ", spath);
+			free(st);
+			free(spath);
 			return;
 		}
 		send[-1] = '/';
@@ -321,10 +328,12 @@ struct node *pred;
 	}
 	if (depth_flag) {
 		send[-1] = '\0';
-		if (check(spath, &st, pred, last) && needprint)
+		if (check(spath, st, pred, last) && needprint)
 			printf("%s\n", spath);
 	}
   }
+  free(st);
+  free(spath);
 }
 
 int check(path, st, n, last)
@@ -505,8 +514,11 @@ char *str;
 long *pl;
 int *ps;
 {
-  int m = 0, w, op;
+  static int m;
+  int w, op;
   char *p = str;
+
+  m = 0;
 
   if (*p == '-') {
 	*ps = -1;
@@ -647,7 +659,7 @@ int t;
   struct stat est;
   struct passwd *pw;
   struct group *gr;
-  long l;
+  static long l;
   int i;
 
   switch (t) {
@@ -849,7 +861,8 @@ char *
  find_bin(s)
 char *s;
 {
-  char *f, *l, buf[PATH_MAX];
+  char *f, *l;
+			static char buf[PATH_MAX];
 
   if (*s == '/')		/* absolute path name */
 	return(access(s, 1) == 0) ? s : 0;
@@ -882,7 +895,7 @@ struct exec *e;
 char *path;
 {
   int s, pid;
-  char *argv[MAXARG];
+  static char *argv[MAXARG];
   register char **p, **q;
 
   for (p = e->e_vec, q = argv; *p;)	/* replace the {}s */
@@ -910,4 +923,10 @@ char *path;
 	exit(127);
   }
   return wait(&s) == pid && s == 0;
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

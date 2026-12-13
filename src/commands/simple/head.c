@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <minix/sepmain.h>
 
 #define DEFAULT 10
 
@@ -75,4 +76,10 @@ void usage()
 {
   fprintf(stderr, "Usage: head [-n] [file ...]\n");
   exit(1);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

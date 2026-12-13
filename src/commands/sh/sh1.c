@@ -37,6 +37,9 @@ _PROTOTYPE(static char *findeq, (char *cp ));
 _PROTOTYPE(static char *cclass, (char *p, int sub ));
 _PROTOTYPE(void initarea, (void));
 
+#define ARGMAX	128
+#define ARGSTR	4096
+
 int main(argc, argv0)
 int argc;
 __stack char *__stack *argv0;
@@ -50,13 +53,28 @@ __stack char *__stack *argv0;
 
 	initarea();
 
-	/* argv is built in the stack space: copy it into the data space */
-	argv = (char **) space((argc + 1) * sizeof(char *));
-	for (f = 0; f < argc; f++) {
-		argv[f] = space(strlen_s(argv0[f]) + 1);
-		strcpy_ds(argv[f], argv0[f]);
+	/* argv is built in the stack space: copy it into the data space,
+	 * out of reach of garbage() */
+	{
+		static char *argvbuf[ARGMAX + 1];
+		static char argstr[ARGSTR];
+		char *sp = argstr;
+		size_t n;
+
+		if (argc > ARGMAX) argc = ARGMAX;
+		for (f = 0; f < argc; f++) {
+			n = strlen_s(argv0[f]) + 1;
+			if (sp + n > argstr + ARGSTR) {
+				argc = f;
+				break;
+			}
+			strcpy_ds(sp, argv0[f]);
+			argvbuf[f] = sp;
+			sp += n;
+		}
+		argvbuf[argc] = NULL;
+		argv = argvbuf;
 	}
-	argv[argc] = NULL;
 
 	if ((ap = environ) != NULL) {
 		while (*ap)

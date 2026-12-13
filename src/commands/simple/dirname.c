@@ -12,6 +12,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 int main(int argc, char **argv)
 {
@@ -33,4 +34,10 @@ int main(int argc, char **argv)
 	printf("%.*s\n", (int) (p - path), path);
   }
   return(0);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

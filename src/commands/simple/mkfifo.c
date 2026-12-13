@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <minix/minlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 #define USR_MODES (S_ISUID|S_IRWXU)
 #define GRP_MODES (S_ISGID|S_IRWXG)
@@ -193,4 +194,10 @@ void usage()
 {
   std_err("Usage: mkfifo [-m mode] file...\n");
   exit(1);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

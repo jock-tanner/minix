@@ -7,6 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 _PROTOTYPE(int main, (int argc, char **argv));
 
@@ -15,9 +16,9 @@ int ac;
 char **av;
 {
   char *path, *cp;
-  char buf[400];
-  char prog[400];
-  char patbuf[512];
+  static char buf[400];
+  static char prog[400];
+  static char patbuf[512];
   int quit, none;
   int excode = 0;
 
@@ -83,4 +84,10 @@ char **av;
 	}
   }
   return(excode);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

@@ -38,6 +38,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <minix/sepmain.h>
 
 /* Internal constants */
 #define MATCH		0	/* exit code: some match somewhere */
@@ -376,4 +377,10 @@ void regerror(s)
 char *s;
 {
   rerr=s;
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

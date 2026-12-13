@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <minix/minlib.h>
+#include <minix/sepmain.h>
 
 #define	MAXFD	18
 #define CHUNK_SIZE	4096
@@ -63,4 +64,10 @@ char **argv;
   for (i = 0; i < s; i++)	/* Close all fd's */
 	close(fd[i]);
   return(0);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

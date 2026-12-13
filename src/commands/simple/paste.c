@@ -62,6 +62,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 /* I'd love to use enums, but not everyone has them.  Portability, y'know. */
 #define NODELIM		1
@@ -453,4 +454,10 @@ char *estring;
 	break;
   }
   exit(1);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

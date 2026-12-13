@@ -31,6 +31,7 @@ static char RCSid[] = "@(#)$Header: printf.c,v 1.4 87/01/29 20:52:30 fred Exp $"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <minix/sepmain.h>
 #define EX_OK		0
 #define EX_USAGE	1
 
@@ -73,7 +74,7 @@ register int dynamic_count;
 	conv_spec = cp++;	/* Remember where this conversion begins. */
 
 	for (;*cp; cp++) {	/* Scan until conversion character. */
-		char conv_buf[BUFSIZ];	/* Save conversion string here. */
+		static char conv_buf[BUFSIZ];	/* Save conversion string here. */
 		register int conv_len;	/* Length of ``conv_buf''. */
 
 		switch (*cp) {	/* Field-width spec.: Keep scanning. */
@@ -463,3 +464,9 @@ return buf;
 }
 
 /****************************************************************************/
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
+}

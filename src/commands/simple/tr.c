@@ -26,6 +26,7 @@ short in_index, out_index;
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <minix/sepmain.h>
 
 _PROTOTYPE(int main, (int argc, char **argv));
 _PROTOTYPE(void convert, (void));
@@ -156,7 +157,7 @@ unsigned char *buffer;
 {
   register unsigned char *ptr;
   register short i, index;
-  unsigned char conv[ASCII + 2];
+  static unsigned char conv[ASCII + 2];
 
   index = 0;
   for (i = 1; i <= ASCII; i++) {
@@ -166,4 +167,10 @@ unsigned char *buffer;
   }
   conv[index] = '\0';
   strcpy((char *)buffer, (char *)conv);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

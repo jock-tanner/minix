@@ -24,6 +24,7 @@ $(OBJS):	sed.h
 #include <string.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 /*+++++++++++++++*/
 
@@ -561,7 +562,7 @@ char redelim;			/* RE end-marker to look for */
   char negclass;		/* all-but flag */
   char *lastep;			/* ptr to last expr compiled */
   char *svclass;		/* start of current char class */
-  char brnest[MAXTAGS];		/* bracket-nesting array */
+  static char brnest[MAXTAGS];		/* bracket-nesting array */
   char *brnestp;		/* ptr to current bracket-nest */
   int classct;			/* class element count */
   int tags;			/* # of closed tags */
@@ -1611,3 +1612,9 @@ static void readout()
 }
 
 /* Sedexec.c ends here */
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
+}

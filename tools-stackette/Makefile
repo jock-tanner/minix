@@ -88,7 +88,7 @@ $(eval $(call comp,sh,$(M)/src/commands/sh,-I$(M)/src/commands/sh -I$(M)/src))
 $(eval $(call comp,simple,$(M)/src/commands/simple,-I$(M)/src/commands/simple -I$(M)/src))
 $(eval $(call comp,inet,$(M)/src/inet,-I$(M)/src/inet -I$(M)/src/inet/generic -I$(M)/src))
 $(eval $(call comp,inet_generic,$(M)/src/inet/generic,-I$(M)/src/inet -I$(M)/src/inet/generic -I$(M)/src))
-$(W)/simple/ls.o: CC += -D__minix=1
+$(W)/simple/ls.o $(W)/simple/xargs.o: CC += -D__minix=1
 $(sh_OBJ): CC += -Vk -D_ADDRSPACE
 $(eval $(call comp,telnetd,$(M)/src/commands/telnetd,-I$(M)/src/commands/telnetd -I$(M)/src))
 $(eval $(call comp,telnet,$(M)/src/commands/telnet,-I$(M)/src/commands/telnet -I$(M)/src))
@@ -159,7 +159,7 @@ $(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
 
-SIMPLE := cat cmp diff cp date mkdir pwd sync rmdir ls echo chmod kill touch uname sleep dhrystone fsck
+SIMPLE := cat cmp diff cp date mkdir pwd sync rmdir ls echo chmod kill touch uname sleep dhrystone fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
 # the network commands (one source file each), installed in /usr/bin
 NETSIMPLE := ifconfig add_route ping hostaddr host tcpd rdate login passwd su chown getty pwdauth
 $(addprefix $(W)/bin/,$(NETSIMPLE)): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
@@ -176,11 +176,11 @@ $(foreach c,$(NETMULTI),$(eval $(call netlink,$(c))))
 
 # the commands that are built for the two address spaces: the stack space is
 # a space of its own (ADDRSPACE.md)
-SEP := cat cmp mkdir echo pwd sync sleep rmdir chmod kill touch uname date cp ls diff fsck
+SEP := cat cmp mkdir echo pwd sync sleep rmdir chmod kill touch uname date cp ls diff fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
 $(foreach c,$(SEP),$(eval $(W)/simple/$(c).o: CC += -Vk -D_ADDRSPACE))
 $(addprefix $(W)/bin/,$(filter $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)
-	$(if $(filter diff ls,$*),USERPROG=1 )$(MKPROC) $@ $< -- --stkspace $(if $(filter cp,$*),0x6000,0x2000) $(if $(filter ls,$*),--heap 0x6000) $(if $(filter diff,$*),--heap 0x8000) $(if $(filter fsck,$*),--heap 0x7000) >/dev/null
+	$(if $(filter diff ls expr wc head tail uniq tr od tee grep sort cut sed printf paste comm env id whoami find xargs which,$*),USERPROG=1 )$(MKPROC) $@ $< -- --stkspace $(if $(filter cp,$*),0x6000,0x2000) $(if $(filter ls tail sort grep find xargs,$*),--heap 0x6000) $(if $(filter diff,$*),--heap 0x8000) $(if $(filter fsck,$*),--heap 0x7000) >/dev/null
 
 $(addprefix $(W)/bin/,$(filter-out $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)
@@ -207,7 +207,7 @@ $(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/
 	cp $(addprefix $(W)/bin/,$(USRBIN)) $(W)/root/usr/bin/
 	cp $(W)/inetovl/inet.aout $(W)/root/bin/inet
 	mkdir -p $(W)/root/usr/lib $(W)/root/usr/sbin; cp $(W)/bin/pwdauth $(W)/root/usr/lib/pwdauth; cp $(W)/bin/getty $(W)/root/usr/sbin/getty
-	for l in rm mv ln; do cp $(W)/bin/cp $(W)/root/bin/$$l; done
+	for l in rm mv ln; do cp $(W)/bin/cp $(W)/root/bin/$$l; done; cp $(W)/bin/test $(W)/root/bin/[
 	cp $(TOOLS)/root/etc/* $(W)/root/etc/
 	: > $(W)/root/usr/adm/wtmp; : > $(W)/root/etc/utmp
 	chmod 755 $(W)/root/bin/* $(W)/root/usr/bin/*

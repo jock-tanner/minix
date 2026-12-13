@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <minix/sepmain.h>
 
 /*
  *
@@ -148,4 +149,10 @@ void usage()
 {
   fprintf(stderr, "Usage: wc [-lwc] [name ...]\n");
   exit(1);
+}
+
+#undef main
+int main(int argc, __stack char *__stack *argv0)
+{
+  return(_umain(argc, _copyargv(argc, argv0)));
 }

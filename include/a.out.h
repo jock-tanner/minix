@@ -48,6 +48,11 @@ struct	exec {			/* a.out header */
 #define A_SEP	0x20	/* separate I/D */
 #define A_PURE	0x40	/* pure text */		/* not used */
 #define A_SEPSTK 0x80	/* stackette: a stack space of its own, a_syms bytes */
+/* With A_SEPSTK a_version is the size in bytes of the initialised static data
+ * of the stack space (.stk): its image follows the data image in the file and
+ * is read to the bottom of the stack space, (0x10000 - a_syms rounded to a page).
+ */
+#define a_stkinit a_version
 #define A_TOVLY	0x80	/* text overlay */	/* not used */
 
 /* Offsets of various things. */

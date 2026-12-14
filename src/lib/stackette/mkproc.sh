@@ -5,7 +5,8 @@
 #   ACK=.../staging OUT=/tmp/minixlib [OVL=n] sh mkproc.sh prog.aout obj.o... [-- --stack N]
 #
 # OVL=n: the program has n overlays (tools-stackette/ovlprep.py): their sections
-# are .ovl0 .. .ovl(n-1), sections 5 and up (4 is .end), all at the window, 0xc000.
+# are .ovl0 .. .ovl(n-1), sections 7 and up (4 is .end, 5 and 6 are .stk and
+# .stkbss, the static objects of the stack space), all at the window, 0xc000.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 : "${ACK:?}"
@@ -23,7 +24,16 @@ tmp=$target.out
 ovlopt=
 i=0
 while [ $i -lt "${OVL:-0}" ]; do
-	ovlopt="$ovlopt -a$((5 + i)):2 -b$((5 + i)):0xc000"; i=$((i + 1))
+	ovlopt="$ovlopt -a$((7 + i)):2 -b$((7 + i)):0xc000"; i=$((i + 1))
+done
+# the static objects of the stack space are at the bottom of it
+set -- $extra
+while [ $# -gt 0 ]; do
+	if [ "$1" = --stkspace ]; then
+		stksp=$(( ($2 + 4095) / 4096 * 4096 ))
+		ovlopt="$ovlopt -a5:2 -a6:2 -b5:$((65536 - stksp))"
+	fi
+	shift
 done
 export ACKDIR=$ACK
 # only a process with a stack space of its own needs its environment copied

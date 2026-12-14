@@ -38,7 +38,7 @@ FORWARD _PROTOTYPE( char *patch_stack, (int fd, char stack[ARG_MAX],
 FORWARD _PROTOTYPE( int read_header, (int fd, int *ft, phys_bytes *text_bytes,
 		vir_bytes *data_bytes, vir_bytes *bss_bytes,
 		phys_bytes *tot_bytes, long *sym_bytes, vir_clicks sc,
-		vir_bytes *pc, unsigned *stk_pages)			);
+		vir_bytes *pc, unsigned *stk_pages, vir_bytes *stk_init)	);
 
 #define ESCRIPT	(-2000)		/* Returned by read_header for a #! script. */
 #define PTRSIZE	sizeof(char *)	/* Size of pointers in argv[] and envp[]. */
@@ -67,6 +67,7 @@ PUBLIC int do_exec()
   struct stat s_buf[2], *s_p;
   vir_bytes pc;
   unsigned stk_pages;
+  vir_bytes stk_init;
 
   /* Do some validity checks. */
   rmp = mp;
@@ -101,7 +102,7 @@ PUBLIC int do_exec()
 	sc = (stk_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
 
 	m = read_header(fd, &ft, &text_bytes, &data_bytes, &bss_bytes, 
-					&tot_bytes, &sym_bytes, sc, &pc, &stk_pages);
+					&tot_bytes, &sym_bytes, sc, &pc, &stk_pages, &stk_init);
 	if (m != ESCRIPT || ++r > 1) break;
   } while ((name = patch_stack(fd, mbuf, &stk_bytes, name_buf)) != NULL);
 
@@ -144,6 +145,15 @@ PUBLIC int do_exec()
 	rw_seg(0, fd, who, T, text_bytes);
   }
   rw_seg(0, fd, who, D, data_bytes);
+#if (CHIP == STACKETTE)
+  if (stk_init != 0) {
+	/* the initialised static data of the stack space: at its bottom */
+	r = read((who << 7) | (S << 5) | fd,
+		(char *) ((vir_bytes) 0 - ((vir_bytes) stk_pages << CLICK_SHIFT)),
+		(int) stk_init);
+	if (r != (int) stk_init) panic("do_exec can't read the stack space", who);
+  }
+#endif
 
   close(fd);			/* don't need exec file any more */
 
@@ -190,7 +200,7 @@ PUBLIC int do_exec()
  *				read_header				     *
  *===========================================================================*/
 PRIVATE int read_header(fd, ft, text_bytes, data_bytes, bss_bytes, 
-					tot_bytes, sym_bytes, sc, pc, stk_pages)
+					tot_bytes, sym_bytes, sc, pc, stk_pages, stk_init)
 int fd;				/* file descriptor for reading exec file */
 int *ft;			/* place to return ft number */
 phys_bytes *text_bytes;		/* place to return text size */
@@ -201,6 +211,7 @@ long *sym_bytes;		/* place to return symbol table size */
 vir_clicks sc;			/* stack size in clicks */
 vir_bytes *pc;			/* program entry point (initial PC) */
 unsigned *stk_pages;		/* its own stack space (A_SEPSTK), in pages, or 0 */
+vir_bytes *stk_init;		/* the initialised data in it (a_stkinit), in bytes */
 {
 /* Read the header and extract the text, data, bss and total sizes from it. */
 
@@ -262,11 +273,14 @@ unsigned *stk_pages;		/* its own stack space (A_SEPSTK), in pages, or 0 */
   *tot_bytes  = hdr.a_total;		/* total bytes to allocate for prog */
   *sym_bytes  = hdr.a_syms;		/* symbol table size in bytes */
   *stk_pages = 0;
+  *stk_init = 0;
   if (hdr.a_flags & A_SEPSTK) {
 	/* a_syms is the size of the stack space, a_total has no stack */
 	if (hdr.a_syms <= 0 || hdr.a_syms > 0x10000L) return(ENOEXEC);
 	*stk_pages = (unsigned) ((hdr.a_syms + CLICK_SIZE - 1) >> CLICK_SHIFT);
 	*sym_bytes = 0;
+	*stk_init = hdr.a_stkinit;
+	if (*stk_init > (vir_bytes) 0 && (long) *stk_init > hdr.a_syms) return(ENOEXEC);
   }
   if (*tot_bytes == 0) return(ENOEXEC);
 

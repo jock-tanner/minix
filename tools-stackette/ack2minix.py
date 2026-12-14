@@ -14,7 +14,10 @@ up to a page, and the stack is at its end; chmem changes it.
 
 With --stkspace the program has a stack space of its own (A_SEPSTK, the bytes in
 a_syms, at the top of the 64K of the parameter stack space) and a_total has no
-stack.
+stack. The static objects of that space (`__stack`, .stk and .stkbss, the
+sections 5 and 6) are at its bottom, linked with -b5:0x10000-stkspace (mkproc.sh
+does it): the initialised ones follow the data image in the file (a_version
+holds their size), exec reads them there, the rest is zero.
 '''
 import argparse
 import struct
@@ -24,6 +27,9 @@ O_MAGIC = 0x0202
 HEAD = '<HHHHHHII'
 SECT = '<IIIII'
 TEXT, ROM, DATA, BSS = range(4)
+STK, STKBSS = 5, 6
+NSTD = 7	# the sections of ncg: text, rom, data, bss, end, stk, stkbss, then the overlays
+STK_FREE = 0x400	# the least that is left of the stack space for the stack
 
 # overlays (ovlprep.py): the root is 12 pages, then the sections .ovl0, .ovl1, ...
 # from the window at 0xc000, 4 pages each, one after the other in the image
@@ -43,7 +49,10 @@ def read_out(d):
     if magic != O_MAGIC or nsect < 4:
         sys.exit('not an ACK output file with four sections')
     off = struct.calcsize(HEAD)
-    return [struct.unpack_from(SECT, d, off + 20 * i) for i in range(nsect)]
+    sects = [struct.unpack_from(SECT, d, off + 20 * i) for i in range(nsect)]
+    while len(sects) < NSTD:
+        sects.append((0, 0, 0, 0, 0))
+    return sects
 
 
 def contents(sect, d):
@@ -57,7 +66,7 @@ def build(d, stack, heap=0, stkspace=0):
     rbase, rom = contents(sects[ROM], d)
     dbase, data = contents(sects[DATA], d)
     bbase, bsize = sects[BSS][0], sects[BSS][1]
-    dpgs = [x for x in sects[4:] if x[0] == DPG_BASE]
+    dpgs = [x for x in sects[NSTD:] if x[0] == DPG_BASE]
     rom0 = PAGE if dpgs else 0
     if tbase != 0 or rbase != rom0:
         sys.exit(f'link with -b1:{rom0:#x}: the text must start at 0, the rom at {rom0:#x}')
@@ -67,6 +76,22 @@ def build(d, stack, heap=0, stkspace=0):
         sys.exit('the bss does not follow the data')
     image = rom + data
     tail = b''
+    stkimage = b''
+    nstk = sects[STK][1] + sects[STKBSS][1]
+    if nstk:
+        if not stkspace:
+            sys.exit('the program has static __stack objects: link it with --stkspace')
+        top = (stkspace + PAGE - 1) // PAGE * PAGE
+        base = 0x10000 - top
+        _, stkimage = contents(sects[STK], d)
+        if sects[STK][0] != base % 0x10000 and sects[STK][1]:
+            sys.exit(f'link with -b{STK}:{base:#x}: the .stk starts at {sects[STK][0]:#x}')
+        if sects[STKBSS][1] and sects[STKBSS][0] != base + len(stkimage):
+            sys.exit('the .stkbss does not follow the .stk')
+        if top - nstk < STK_FREE:
+            sys.exit(f'the static objects of the stack space take {nstk:#x} of {top:#x} bytes: too little is left for the stack')
+        if len(stkimage) > 0xfffe:
+            sys.exit('the .stk is too big')
     if dpgs:
         # the first page of the data space is the window of the data pages (it is
         # zero), the initial contents of the pages follow the image in the file:
@@ -79,7 +104,7 @@ def build(d, stack, heap=0, stkspace=0):
         image = bytes(PAGE) + image
     if len(text) & 1:
         text += b'\0'
-    ovls = [x for x in sects[4:] if x[0] == OVL_ROOT]
+    ovls = [x for x in sects[NSTD:] if x[0] == OVL_ROOT]
     if ovls:
         if len(ovls) < 2:
             sys.exit('overlays: at least two')
@@ -89,7 +114,7 @@ def build(d, stack, heap=0, stkspace=0):
         for k, sect in enumerate(ovls):
             obase, ovl = contents(sect, d)
             if obase != OVL_ROOT:
-                sys.exit(f'link with -b{4 + k}:{OVL_ROOT:#x}: the overlay {k} starts at {obase:#x}')
+                sys.exit(f'link with -b{NSTD + k}:{OVL_ROOT:#x}: the overlay {k} starts at {obase:#x}')
             if len(ovl) > OVL_WIN:
                 sys.exit(f'the overlay {k} has {len(ovl):#x} bytes, the limit is {OVL_WIN:#x}')
             text += ovl + bytes(OVL_WIN - len(ovl))
@@ -107,11 +132,11 @@ def build(d, stack, heap=0, stkspace=0):
         sys.exit(f'the data segment needs {total:#x} bytes, the limit is 0x10000')
     hdr = struct.pack(
         '<BBBBBBHllllll',
-        0x01, 0x03, A_EXEC | A_SEP | (A_SEPSTK if stkspace else 0), A_STACKETTE, 32, 0, 0,
+        0x01, 0x03, A_EXEC | A_SEP | (A_SEPSTK if stkspace else 0), A_STACKETTE, 32, 0, len(stkimage),
         len(text), len(image), bss, 0, total, stkspace,
     )
     assert len(hdr) == 32, len(hdr)
-    return hdr + text + image + tail, len(text), len(image), bss, total
+    return hdr + text + image + stkimage + tail, len(text), len(image), bss, total
 
 
 def main():

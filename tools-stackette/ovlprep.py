@@ -26,7 +26,9 @@ import os
 import re
 import sys
 
-HEADER = '.sect .text; .sect .rom; .sect .data; .sect .bss'
+# the first seven sections of ncg (mach.h, modhead): .end (4) of libend, .stk and
+# .stkbss of the static objects in the stack space; the overlays come after them
+HEADER = '.sect .text; .sect .rom; .sect .data; .sect .bss; .sect .end; .sect .stk; .sect .stkbss'
 LABEL = re.compile(r'^([A-Za-z_.][A-Za-z_.0-9]*):')
 EXTERN = re.compile(r'^\.extern\s+([A-Za-z_.][A-Za-z_.0-9]*)\s*$')
 SECT = re.compile(r'^\.sect\s+(\.\w+)')
@@ -121,10 +123,9 @@ def rewrite(lines, group, name, owner=None, dpg=None, ndpg=0, pinned=(), ovltop=
     pin = False
     for line in lines:
         if line.startswith(HEADER) and not declared:
-            # the section 4 is .end of the library, the overlays come after it
             if dpg is not None:
                 top = ovltop
-            sects = '; .sect .end' + ''.join('; .sect .ovl%d' % i for i in range(top + 1))
+            sects = ''.join('; .sect .ovl%d' % i for i in range(top + 1))
             if dpg is not None:
                 sects += ''.join('; .sect .dpg%d' % i for i in range(ndpg))
             line = HEADER + sects + line[len(HEADER):]

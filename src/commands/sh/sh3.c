@@ -367,7 +367,7 @@ iosetup(iop, pipein, pipeout)
 register struct ioword *iop;
 int pipein, pipeout;
 {
-	register u;
+	register int u;
 	char *cp, *msg;
 
 	if (iop->io_unit == IODEFAULT)	/* take default */
@@ -443,7 +443,7 @@ static void
 echo(wp)
 register char **wp;
 {
-	register i;
+	register int i;
 
 	prs("+");
 	for (i=0; wp[i]; i++) {
@@ -695,7 +695,7 @@ int
 doshift(t)
 register struct op *t;
 {
-	register n;
+	register int n;
 
 	n = t->words[1]? getn(t->words[1]): 1;
 	if(dolc < n) {
@@ -752,7 +752,7 @@ int
 doexec(t)
 register struct op *t;
 {
-	register i;
+	register int i;
 	xint *ex;
 	xint *ofail;
 
@@ -775,7 +775,7 @@ int
 dodot(t)
 struct op *t;
 {
-	register i;
+	register int i;
 	register char *sp, *tp;
 	char *cp;
 
@@ -805,7 +805,7 @@ int
 dowait(t)
 struct op *t;
 {
-	register i;
+	register int i;
 	register char *cp;
 
 	if ((cp = t->words[1]) != NULL) {
@@ -823,7 +823,7 @@ doread(t)
 struct op *t;
 {
 	register char *cp, **wp;
-	register nb;
+	register int nb;
 	register int  nl = 0;
 
 	if (t->words[1] == NULL) {
@@ -908,7 +908,7 @@ char *s;
 
 void
 setsig(n, f)
-register n;
+register int n;
 _PROTOTYPE(void (*f), (int));
 {
 	if (n == 0)
@@ -924,7 +924,7 @@ getn(as)
 char *as;
 {
 	register char *s;
-	register n, m;
+	register int n, m;
 
 	s = as;
 	m = 1;
@@ -961,7 +961,7 @@ register char *cp;
 int val;
 {
 	register struct brkcon *bc;
-	register nl;
+	register int nl;
 
 	nl = cp == NULL? 1: getn(cp);
 	if (nl <= 0)
@@ -1039,7 +1039,7 @@ register struct op *t;
 {
 	register struct var *vp;
 	register char *cp;
-	register n;
+	register int n;
 
 	if ((cp = t->words[1]) == NULL) {
 		for (vp = vlist; vp; vp = vp->next)

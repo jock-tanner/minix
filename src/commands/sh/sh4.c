@@ -24,6 +24,7 @@ _PROTOTYPE(static int expand, (char *cp, struct wdblock **wbp, int f ));
 _PROTOTYPE(static char *blank, (int f ));
 _PROTOTYPE(static int dollar, (int quoted ));
 _PROTOTYPE(static int grave, (int quoted ));
+_PROTOTYPE(void inithere, (void ));
 _PROTOTYPE(void globname, (char *we, char *pp ));
 _PROTOTYPE(static char *generate, (char *start1, char *end1, char *middle, char *end ));
 _PROTOTYPE(static int anyspcl, (struct wdblock *wb ));
@@ -155,7 +156,7 @@ static char *
 blank(f)
 int f;
 {
-	register c, c1;
+	register int c, c1;
 	register char *sp;
 	int scanequals, foundequals;
 
@@ -443,7 +444,7 @@ glob(cp, wb)
 char *cp;
 struct wdblock *wb;
 {
-	register i;
+	register int i;
 	register char *pp;
 
 	if (cp == 0)
@@ -571,7 +572,7 @@ static int
 anyspcl(wb)
 register struct wdblock *wb;
 {
-	register i;
+	register int i;
 	register char **wd;
 
 	wd = wb->w_words;
@@ -612,7 +613,7 @@ char *wd;
 register struct wdblock *wb;
 {
 	register struct wdblock *wb2;
-	register nw;
+	register int nw;
 
 	if (wb == NULL)
 		wb = newword(NSTART);
@@ -632,7 +633,7 @@ getwords(wb)
 register struct wdblock *wb;
 {
 	register char **wd;
-	register nb;
+	register int nb;
 
 	if (wb == NULL)
 		return((char **)NULL);

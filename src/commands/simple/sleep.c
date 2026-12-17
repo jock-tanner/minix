@@ -11,7 +11,7 @@ int main(argc, argv)
 int argc;
 char *argv[];
 {
-  register seconds;
+  register int seconds;
   register char c;
 
   seconds = 0;

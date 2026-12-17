@@ -17,10 +17,10 @@
 #include	<ctype.h>
 
 static int b64_add(struct mantissa *e1, struct mantissa *e2);
-static b64_sft(struct mantissa *e1, int n);
+static void b64_sft(struct mantissa *e1, int n);
 
 static
-mul_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
+void mul_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
 {
 	/*	Multiply the extended numbers e1 and e2, and put the
 		result in e3.
@@ -94,7 +94,7 @@ mul_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
 }
 
 static
-add_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
+void add_ext(struct EXTEND *e1, struct EXTEND *e2, struct EXTEND *e3)
 {
 	/*	Add two extended numbers e1 and e2, and put the result
 		in e3
@@ -183,7 +183,7 @@ cmp_ext(struct EXTEND *e1, struct EXTEND *e2)
 }
 
 static
-b64_sft(struct mantissa *e1, int n)
+void b64_sft(struct mantissa *e1, int n)
 {
 	if (n > 0) {
 		if (n > 63) {
@@ -436,7 +436,7 @@ static struct EXTEND r_big_ten_powers[] = { /* representation of 10 ** -(28*i) *
 #define MAX_EXP	(TP * BTP - 1)
 
 static
-add_exponent(struct EXTEND *e, int exp)
+void add_exponent(struct EXTEND *e, int exp)
 {
 	int neg = exp < 0;
 	int divsz, modsz;
@@ -540,7 +540,7 @@ _str_ext_cvt(const char *s, char **ss, struct EXTEND *e)
 #include	<math.h>
 
 static
-ten_mult(struct EXTEND *e)
+void ten_mult(struct EXTEND *e)
 {
 	static struct EXTEND e1;
 

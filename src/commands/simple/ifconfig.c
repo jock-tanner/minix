@@ -36,7 +36,7 @@ PROTO (int main, (int argc, char *argv[]) );
 
 char *prog_name;
 
-main(argc, argv)
+int main(argc, argv)
 int argc;
 char *argv[];
 {

@@ -198,7 +198,7 @@ unsigned long total=0L;
    return(s);
 }
 
-static binaryrecv(fd, fdin)
+static int binaryrecv(fd, fdin)
 int fd;
 int fdin;
 {

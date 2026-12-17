@@ -223,7 +223,7 @@ _PROTOTYPE(void chkdev, (char *f, char **clist, char **ilist, char **zlist));
 /* Initialize the variables used by this program. */
 void initvars()
 {
-  register level;
+  register int level;
 
   nregular = ndirectory = nblkspec = ncharspec = nbadinode = npipe = nsyml = 0;
   for (level = 0; level < NLEVEL; level++) ztype[level] = 0;
@@ -323,7 +323,7 @@ unsigned nelem, elsize;
 void printname(s)
 char *s;
 {
-  register n = NAME_MAX;
+  register int n = NAME_MAX;
   int c;
 
   do {
@@ -472,7 +472,7 @@ char **getlist(argv, type)
 char ***argv, *type;
 {
   register char **list = *argv;
-  register empty = 1;
+  register int empty = 1;
 
   while (getnumber(**argv) != NO_BIT) {
 	(*argv)++;
@@ -535,7 +535,7 @@ void getsuper()
 /* Check the super block for reasonable contents. */
 void chksuper()
 {
-  register n;
+  register int n;
   register off_t maxsize;
 
   n = bitmapsize((bit_t) sb.s_ninodes + 1);
@@ -656,7 +656,7 @@ hm_t bitmap;
 block_nr bno;
 int nblk;
 {
-  register i;
+  register int i;
   char *p;
 
   for (i = 0; i < nblk; i++, bno++) {
@@ -674,7 +674,7 @@ hm_t bitmap;
 block_nr bno;
 int nblk;
 {
-  register i;
+  register int i;
   char *p;
 
   for (i = 0; i < nblk; i++, bno++) {
@@ -1059,7 +1059,7 @@ int chkname(ino, dp)
 ino_t ino;
 dir_struct *dp;
 {
-  register n = NAME_MAX + 1;
+  register int n = NAME_MAX + 1;
   register char *p = dp->d_name;
 
   if (*p == '\0') {
@@ -1145,7 +1145,7 @@ zone_nr zno;
   /* the function is recursive: the block is in the heap (data space) */
   dir_struct *dirblk = (dir_struct *) malloc(DIRCHUNK);
   register dir_struct *dp;
-  register n = SCALE * (NR_DIR_ENTRIES / CDIRECT), dirty;
+  register int n = SCALE * (NR_DIR_ENTRIES / CDIRECT), dirty;
   register long offset = zaddr(zno);
   register off_t size = 0;
 
@@ -1232,7 +1232,7 @@ zone_nr zno;
 int level;
 {
   zone_nr *indirect = (zone_nr *) malloc(INDCHUNK);	/* recursive: in the heap */
-  register n = NR_INDIRECTS / CINDIR;
+  register int n = NR_INDIRECTS / CINDIR;
   register long offset = zaddr(zno);
 
   if (indirect == 0) fatal("out of memory");
@@ -1291,7 +1291,7 @@ zone_nr *zlist;
 int len;
 int level;
 {
-  register ok = 1, i;
+  register int ok = 1, i;
 
   /* The check on the position in the next loop is commented out, since FS
    * now requires valid zone numbers in each level that is necessary and FS
@@ -1313,7 +1313,7 @@ int chkfile(ino, ip)
 ino_t ino;
 d_inode *ip;
 {
-  register ok, i, level;
+  register int ok, i, level;
   off_t *pos = (off_t *) malloc(sizeof(off_t));	/* recursive: in the heap */
 
   if (pos == 0) fatal("out of memory");
@@ -1330,7 +1330,7 @@ int chkdirectory(ino, ip)
 ino_t ino;
 d_inode *ip;
 {
-  register ok;
+  register int ok;
 
   setbit(dirmap, (bit_nr) ino);
   ok = chkfile(ino, ip);
@@ -1468,7 +1468,7 @@ dir_struct *dp;
   /* the function is recursive: what is linked is in the heap (data space) */
   d_inode *inode = (d_inode *) malloc(sizeof(d_inode));
   register ino_t ino = dp->d_inum;
-  register visited;
+  register int visited;
   struct stack *stk = (struct stack *) malloc(sizeof(struct stack));
 
   if (inode == 0 || stk == 0) fatal("out of memory");
@@ -1588,7 +1588,7 @@ __stack char *__stack *argv0;
   static char **argv;		/* in the data space: its address is taken */
   int k, n;
 
-  register devgiven = 0;
+  register int devgiven = 0;
   register char *arg;
 
   if ((1 << BITSHIFT) != 8 * sizeof(bitchunk_t)) {

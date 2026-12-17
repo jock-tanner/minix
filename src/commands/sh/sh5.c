@@ -71,7 +71,7 @@ eofc()
 int
 readc()
 {
-	register c;
+	register int c;
 
 	for (; e.iop >= e.iobase; e.iop--)
 		if ((c = e.iop->peekc) != '\0') {
@@ -429,7 +429,7 @@ register int i;
 void
 closeall()
 {
-	register u;
+	register int u;
 
 	for (u=NUFILE; u<NOFILE;)
 		close(u++);
@@ -563,7 +563,7 @@ int ec;
 {
 	int tf;
 	static char tname[30];
-	register c;
+	register int c;
 	xint *ev;
 	static char line [LINELIM+1];
 	char *next;
@@ -613,7 +613,7 @@ herein(hname, xdoll)
 char *hname;
 int xdoll;
 {
-	register hf, tf;
+	register int hf, tf;
 
 	if (hname == 0)
 		return(-1);

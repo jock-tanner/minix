@@ -59,7 +59,7 @@ typedef u32_t u_long;
  * Form all types of queries.
  * Returns the size of the result or -1.
  */
-res_mkquery(op, dname, class, type, data, datalen, newrr, buf, buflen)
+int res_mkquery(op, dname, class, type, data, datalen, newrr, buf, buflen)
 	int op;			/* opcode of query */
 	_CONST char *dname;	/* domain name */
 	int class, type;	/* class and type of query */

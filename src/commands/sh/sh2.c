@@ -720,7 +720,7 @@ pack:
 
 int
 collect(c, c1)
-register c, c1;
+register int c, c1;
 {
 	static char s[2];
 
@@ -743,7 +743,7 @@ register c, c1;
 
 int
 dual(c)
-register c;
+register int c;
 {
 	static char s[3];
 	register char *cp = s;

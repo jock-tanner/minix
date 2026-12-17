@@ -38,7 +38,7 @@ int main(int argc, char *argv[]);
 PROTO (int main, (int argc, char *argv[]) );
 static PROTO (void sig_hand, (int signal) );
 
-main(argc, argv)
+int main(argc, argv)
 int argc;
 char *argv[];
 {

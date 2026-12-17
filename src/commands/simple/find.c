@@ -817,7 +817,7 @@ char *s1, *s2;
 int smatch(s, t)		/* shell-like matching */
 char *s, *t;
 {
-  register n;
+  register int n;
 
   if (*t == '\0') return *s == '\0';
   if (*t == '*') {
@@ -913,7 +913,7 @@ char *path;
   }
   if ((pid = fork()) == -1) fatal("can't fork", "");
   if (pid == 0) {
-	register i = 3;
+	register int i = 3;
 
 	while (close(i++) == 0) {
 	}			/* wow!!! */

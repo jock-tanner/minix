@@ -798,7 +798,7 @@ register struct f *f1, *f2;
 int wlen(f)
 struct f *f;
 {
-  register cnt = 0;
+  register int cnt = 0;
   register struct line *l = f->f_bwin, *e = f->f_ewin;
 
   while (l && l != e) {

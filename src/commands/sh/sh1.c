@@ -226,7 +226,7 @@ int
 newfile(s)
 register char *s;
 {
-	register f;
+	register int f;
 
 	if (strcmp(s, "-") != 0) {
 		f = open(s, 0);
@@ -244,7 +244,7 @@ register char *s;
 void
 onecommand()
 {
-	register i;
+	register int i;
 	static jmp_buf m1;
 
 	while (e.oenv)
@@ -362,7 +362,7 @@ void
 quitenv()
 {
 	register struct env *ep;
-	register fd;
+	register int fd;
 
 	if ((ep = e.oenv) != NULL) {
 		fd = e.iofd;
@@ -460,21 +460,21 @@ int s;				/* ANSI C requires a parameter */
 
 int
 letter(c)
-register c;
+register int c;
 {
 	return((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_');
 }
 
 int
 digit(c)
-register c;
+register int c;
 {
 	return(c >= '0' && c <= '9');
 }
 
 int
 letnum(c)
-register c;
+register int c;
 {
 	return(letter(c) || digit(c));
 }
@@ -855,7 +855,7 @@ unsigned nbytes;
 {
 	register int nregio;
 	register struct region *p, *q;
-	register i;
+	register int i;
 
 	if (nbytes == 0)
 		abort();	/* silly and defeats the algorithm */

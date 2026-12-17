@@ -72,7 +72,7 @@ static char rnfr[256];
 static char buffer[8192];
 static char bufout[8192];
 
-static cmdpid = -1;
+static int cmdpid = -1;
 
 /* allocate, we don't need no stink'n allocate */
 int doALLO(buff)

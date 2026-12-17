@@ -5,6 +5,7 @@
  */
 #include <lib.h>
 #include <stdlib.h>
+#include <string.h>
 #include <minix/spc.h>
 
 PUBLIC int atoi_s(nptr)

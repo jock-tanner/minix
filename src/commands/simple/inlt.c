@@ -8,6 +8,12 @@ struct P { int x; char c; struct P *next; };
 #define BODY_SEL(c, a, b) return (c) ? (a) : (b);
 
 static inline int sq(int x) { return x * x; }
+static inline long lsq(long x) { return x * x; }
+static long lsq_n(long x) { return x * x; }
+static inline int first(int a, int b) { return a; }
+static int first_n(int a, int b) { return a; }
+static int bumped;
+static int bump(void) { return ++bumped; }
 static int sq_n(int x) { return x * x; }
 static inline int sel(int c, int a, int b) { return c ? a : b; }
 static int sel_n(int c, int a, int b) { return c ? a : b; }
@@ -116,6 +122,34 @@ int main(void)
 	g = 4; store(&a, g); chk("store", a, 4);
 	store(&v[2], 77); chk("store v", v[2], 77);
 	g = 3; chk("rdg", rdg(), rdg_n());
+	/* temporaries for arguments with side effects */
+	ctr = 2; r1 = sq(sq(ctr++)); chk("sq sq ctr", r1 * 100 + ctr, 16 * 100 + 3);
+	{
+		long lc = 5, lr;
+
+		lr = lsq(lc++); chk("lsq lc", lr * 100 + lc, 2500 + 6);
+		lr = lsq(lc++ + 1000L); chk("lsq big", lr / 1000 + lc, 1012L + 7);
+	}
+	ctr = 0; r1 = first(1, ctr++); chk("first unused", r1 * 100 + ctr, 101);
+	ctr = 0; r1 = first(ctr++, ctr + 5); chk("first order", r1 * 100 + ctr, 1);
+	bumped = 0; r1 = sq(bump()); chk("sq bump", r1 * 100 + bumped, 101);
+	bumped = 0; r1 = sq(bump()) + sq(bump()); chk("sq bump 2", r1 * 100 + bumped, 502);
+	ctr = 0; r1 = 0;
+	for (i = 0; i < 5; i++)
+		r1 += sq(ctr++);
+	chk("loop ctr", r1 * 100 + ctr, 3005);
+	ctr = 0; r1 = 0;
+	if (twice(ctr++) > 3 && twice(ctr++) > 5)
+		r1 = 1;
+	chk("and ctr", r1 * 100 + ctr, 1);
+	ctr = 5; r1 = 0;
+	if (twice(ctr++) > 3 && twice(ctr++) > 5)
+		r1 = 1;
+	chk("and ctr 2", r1 * 100 + ctr, 107);
+	ctr = 0; r1 = (ctr > 100 && sq(ctr++) > 0); chk("cond skip", r1 * 100 + ctr, 0);
+	ctr = 1; v[3] = 5; r1 = twice(v[ctr++ + 2]); chk("twice v", r1 * 100 + ctr, 1502);
+	ctr = 1; setg(ctr++); chk("setg ctr", g * 100 + ctr, 102);
+	ctr = 3; store(&v[1], ctr++); chk("store ctr", v[1] * 100 + ctr, 304);
 	/* the address of an inline function */
 	{
 		int (*f)(int) = sq;

@@ -23,6 +23,12 @@ static void chk(char *what, long a, long b)
 
 static int gv = 7;
 
+static void copyn(char *restrict d, const char *__restrict s, int n)
+{
+	while (n-- > 0)
+		*d++ = *s++;
+}
+
 int main(void)
 {
 	int s = 0;
@@ -118,6 +124,14 @@ int main(void)
 		sc += n;
 		if (n == 2)
 			chk("static in body", sc, 3);
+	}
+
+	{
+		static char src[4] = "abc", dst[4];
+		char *restrict rp = dst;
+
+		copyn(rp, src, 4);
+		chk("restrict", dst[0] + dst[1] + dst[2], 'a' + 'b' + 'c');
 	}
 
 	/* flexible array members */

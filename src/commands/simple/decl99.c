@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
+#include <stdbool.h>
 
 typedef int T;
 
@@ -234,6 +235,34 @@ int main(void)
 		chk("fam ptr", (char *) (p->v + 2) - (char *) p, 2 + 4);
 		free(p);
 		free(q);
+	}
+
+	{
+		bool b1 = 5, b2 = 256, b3 = 0, b4 = (bool) 0.5, b5, b6;
+		char *np = 0, *pp = "x";
+		static bool sb = 9;
+		struct { bool f; char c; } bs;
+
+		b5 = np;
+		b6 = pp;
+		bs.f = 7;
+		bs.c = 3;
+		chk("bool 5", b1, 1);
+		chk("bool 256", b2, 1);
+		chk("bool 0", b3, 0);
+		chk("bool 0.5", b4, 1);
+		chk("bool nullp", b5, 0);
+		chk("bool ptr", b6, 1);
+		chk("bool static", sb, 1);
+		chk("bool member", bs.f * 10 + bs.c, 13);
+		chk("bool size", sizeof(bool), 1);
+		chk("bool true", true + false, 1);
+		chk("bool expr", (bool) (b1 + 4) + (bool) 0L, 1);
+#ifdef __STDC_NO_COMPLEX__
+		chk("no complex", 1, 1);
+#else
+		chk("no complex", 0, 1);
+#endif
 	}
 
 	if (bad)

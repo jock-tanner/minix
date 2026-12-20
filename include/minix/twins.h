@@ -252,7 +252,6 @@ char __stack *fgets_sd(__stack char *, int, FILE *);
 int fputs_sd(const __stack char *, FILE *);
 size_t fread_sd(__stack void *, size_t, size_t, FILE *);
 size_t fwrite_sd(const __stack void *, size_t, size_t, FILE *);
-char __stack *gets_s(__stack char *);
 int puts_s(const __stack char *);
 #endif
 #ifdef _M_IOCTL_H

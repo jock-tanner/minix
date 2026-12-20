@@ -1,5 +1,5 @@
 /* The stdio functions for a buffer in the stack space (ADDRSPACE.md): fgets_sd,
- * fputs_sd, fread_sd, fwrite_sd, gets_s and puts_s. The letters are for the
+ * fputs_sd, fread_sd, fwrite_sd and puts_s. The letters are for the
  * pointer parameters, the stream is always in the data space. Compiled with
  * -Vk.
  */
@@ -70,18 +70,6 @@ FILE *stream;
 	count++;
   }
   return(count);
-}
-
-PUBLIC __stack char *gets_s(buf)
-__stack char *buf;
-{
-  register int c;
-  register __stack char *p = buf;
-
-  while ((c = getc(stdin)) != EOF && c != '\n') *p++ = c;
-  if (c == EOF && p == buf) return(0);
-  *p = 0;
-  return(buf);
 }
 
 PUBLIC int puts_s(s)

@@ -116,7 +116,6 @@ _PROTOTYPE( int fputc, (int _c, FILE *_stream)				);
 _PROTOTYPE( int fputs, (const char *_s, FILE *_stream)			);
 _PROTOTYPE( int getc, (FILE *_stream)					);
 _PROTOTYPE( int getchar, (void)						);
-_PROTOTYPE( char *gets, (char *_s)					);
 _PROTOTYPE( int putc, (int _c, FILE *_stream)				);
 _PROTOTYPE( int putchar, (int _c)					);
 _PROTOTYPE( int puts, (const char *_s)					);

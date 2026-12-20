@@ -256,8 +256,11 @@ FILE *fp;
   time(&now);
   fprintf(stderr, "Enter log message for revision %d (end with ^D or '.'):\n", rev);
   fprintf(fp, "#***SVC*** revision %d %s %s", rev, file, ctime(&now));
-  while (NULL != gets(line) && strcmp(line, "."))
+  while (NULL != fgets(line, LINELEN, stdin)) {
+	line[strcspn(line, "\n")] = '\0';
+	if (!strcmp(line, ".")) break;
 	fprintf(fp, "#***SVC*** %s\n", line);
+  }
 }
 
 void fname(src, dst)

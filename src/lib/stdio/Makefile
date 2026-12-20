@@ -35,7 +35,6 @@ OBJECTS	= \
 	$(LIBRARY)(fwrite.o) \
 	$(LIBRARY)(getc.o) \
 	$(LIBRARY)(getchar.o) \
-	$(LIBRARY)(gets.o) \
 	$(LIBRARY)(icompute.o) \
 	$(LIBRARY)(perror.o) \
 	$(LIBRARY)(printf.o) \
@@ -145,9 +144,6 @@ $(LIBRARY)(getc.o):	getc.c
 
 $(LIBRARY)(getchar.o):	getchar.c
 	$(CC1) getchar.c
-
-$(LIBRARY)(gets.o):	gets.c
-	$(CC1) gets.c
 
 $(LIBRARY)(icompute.o):	icompute.c
 	$(CC1) icompute.c

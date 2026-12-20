@@ -21,6 +21,21 @@ static void chk(char *what, long a, long b)
 	}
 }
 
+struct P { int x; char c; long l; int y; };
+struct Q { int a[3]; struct P p; int z; };
+union U { int i; char c[2]; };
+
+static int a1[6] = { [2] = 5, 6, [5] = 9 };
+static int a2[] = { 1, [4] = 7 };
+static struct P p1 = { .c = 'a', .y = 4 };
+static struct P p2 = { 1, .l = 70000L };
+static struct Q q1 = { .a = {1, 2, 3}, .z = 9 };
+static struct Q q2 = { .a[1] = 4, .a[2] = 5, .p.c = 'x', .p.l = 5L, .z = 1 };
+static struct Q q3 = { .p = { .y = 3 }, 8 };
+static union U u1 = { .c = {1, 2} };
+static struct P pa[3] = { [1] = { .x = 2 }, [2].y = 6 };
+static char *names[4] = { [1] = "one", [3] = "three" };
+
 static int gv = 7;
 
 static void copyn(char *restrict d, const char *__restrict s, int n)
@@ -132,6 +147,27 @@ int main(void)
 
 		copyn(rp, src, 4);
 		chk("restrict", dst[0] + dst[1] + dst[2], 'a' + 'b' + 'c');
+	}
+
+	/* designated initializers */
+	chk("a1", a1[0] * 1L + a1[2] * 10L + a1[3] * 100L + a1[4] * 1000L + a1[5] * 10000L, 90650L);
+	chk("a2", sizeof a2 / sizeof a2[0] * 100 + a2[0] * 10 + a2[4], 500 + 10 + 7);
+	chk("p1", p1.x + p1.c + p1.l + p1.y, 'a' + 4);
+	chk("p2", p2.x + p2.c + p2.l + p2.y, 1 + 70000L);
+	chk("q1", q1.a[0] + q1.a[1] + q1.a[2] + q1.p.x + q1.z, 1 + 2 + 3 + 9);
+	chk("q2", q2.a[0] * 1000 + q2.a[1] * 100 + q2.a[2] * 10 + q2.p.c + q2.p.l + q2.z + q2.p.y, 450 + 'x' + 5 + 1);
+	chk("q3", q3.a[0] * 100 + q3.p.y * 10 + q3.p.x + q3.z, 38);
+	chk("u1", u1.c[0] + u1.c[1], 3);
+	chk("pa", pa[0].x + pa[1].x * 10 + pa[2].y * 100 + pa[1].y, 620);
+	chk("names", (names[0] == 0) + (names[1][0] == 'o') * 10 + (names[2] == 0) * 100 + (names[3][0] == 't') * 1000, 1111);
+	{
+		struct P lp = { .c = 'z', .l = 3L };
+		int la[4] = { [3] = 1 };
+		struct Q lq = { .a[1] = 7, .z = 2 };
+
+		chk("auto P", lp.x + lp.c + lp.l + lp.y, 'z' + 3);
+		chk("auto arr", la[0] + la[1] + la[2] + la[3] * 10, 10);
+		chk("auto Q", lq.a[0] + lq.a[1] * 10 + lq.z * 100 + lq.p.y, 270);
 	}
 
 	/* flexible array members */

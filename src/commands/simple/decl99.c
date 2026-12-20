@@ -1,7 +1,14 @@
 /* decl99: C99 style declarations (mixed with statements, in for) */
 #include <stdio.h>
+#include <stdlib.h>
+#include <stddef.h>
 
 typedef int T;
+
+struct fa { int n; int v[]; };
+struct fb { char c; int v[]; };
+struct fc { char c; char s[]; };
+struct fd { int n; long l; char s[]; };
 
 static int bad, nt;
 
@@ -111,6 +118,34 @@ int main(void)
 		sc += n;
 		if (n == 2)
 			chk("static in body", sc, 3);
+	}
+
+	/* flexible array members */
+	chk("fa size", sizeof(struct fa), 2);
+	chk("fa off", offsetof(struct fa, v), 2);
+	chk("fb size", sizeof(struct fb), 2);
+	chk("fb off", offsetof(struct fb, v), 2);
+	chk("fc size", sizeof(struct fc), 1);
+	chk("fc off", offsetof(struct fc, s), 1);
+	chk("fd size", sizeof(struct fd), 6);
+	chk("fd off", offsetof(struct fd, s), 6);
+	{
+		struct fa *p = malloc(sizeof *p + 5 * sizeof(int));
+		struct fc *q = malloc(sizeof *q + 6);
+		int k;
+
+		p->n = 5;
+		for (k = 0; k < p->n; k++)
+			p->v[k] = k * k;
+		for (k = 0, s = 0; k < p->n; k++)
+			s += p->v[k];
+		chk("fam ints", s, 30);
+		q->c = 'a';
+		q->s[0] = 'h'; q->s[1] = 'i'; q->s[2] = 0;
+		chk("fam chars", q->c + q->s[0] + q->s[1] + q->s[2], 'a' + 'h' + 'i');
+		chk("fam ptr", (char *) (p->v + 2) - (char *) p, 2 + 4);
+		free(p);
+		free(q);
 	}
 
 	if (bad)

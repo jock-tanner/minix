@@ -36,6 +36,11 @@ static union U u1 = { .c = {1, 2} };
 static struct P pa[3] = { [1] = { .x = 2 }, [2].y = 6 };
 static char *names[4] = { [1] = "one", [3] = "three" };
 
+static long sump(struct P p)
+{
+	return p.x + p.c + p.l + p.y;
+}
+
 static int gv = 7;
 
 static void copyn(char *restrict d, const char *__restrict s, int n)
@@ -168,6 +173,25 @@ int main(void)
 		chk("auto P", lp.x + lp.c + lp.l + lp.y, 'z' + 3);
 		chk("auto arr", la[0] + la[1] + la[2] + la[3] * 10, 10);
 		chk("auto Q", lq.a[0] + lq.a[1] * 10 + lq.z * 100 + lq.p.y, 270);
+	}
+
+	/* compound literals */
+	{
+		int n = 4, i;
+		long acc = 0;
+
+		chk("cl struct", sump((struct P){n, 'a', 5L, n + 1}), 4 + 'a' + 5 + 5);
+		chk("cl partial", sump((struct P){.y = n, .c = 'b'}), 'b' + 4);
+		chk("cl index", (int[]){10, 20, n * 10}[2] + (int[]){10, 20, n}[1], 40 + 20);
+		chk("cl scalar", (int){n + 1}, 5);
+		chk("cl string", (char[]){"hi"}[1], 'i');
+		chk("cl nested", (struct Q){.a = {1, 2, n}, .p = {.x = 9}, .z = 4}.a[2]
+		    + (struct Q){.a = {1, 2, n}, .p = {.x = 9}, .z = 4}.p.x, 13);
+		for (i = 0; i < 3; i++)
+			acc += (struct P){.x = i, .l = 10L}.l + (struct P){.x = i}.x;
+		chk("cl loop", acc, 33);
+		chk("cl lvalue", ((struct P){.x = 3}).x = 7, 7);
+		(int[]){1}[0] = 5;
 	}
 
 	/* flexible array members */

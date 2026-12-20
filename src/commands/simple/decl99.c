@@ -1,6 +1,7 @@
 /* decl99: C99 style declarations (mixed with statements, in for) */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stddef.h>
 #include <stdbool.h>
 
@@ -57,6 +58,11 @@ static void copyn(char *restrict d, const char *__restrict s, int n)
 {
 	while (n-- > 0)
 		*d++ = *s++;
+}
+
+static const char *fname(void)
+{
+	return __func__;
 }
 
 int main(void)
@@ -263,6 +269,25 @@ int main(void)
 #else
 		chk("no complex", 0, 1);
 #endif
+	}
+
+	{
+		double h1 = 0x1.8p3, h2 = 0xA.8P-1, h3 = 0x.8p1, h4 = 0x1p-2, h5 = 0xep0;
+		float hf = 0x1.8p1f;
+		long double hl = 0x1p10L;
+		int hx = 0x1e + 1;
+
+		chk("hexfp 1.8p3", (long) (h1 * 8), 96);
+		chk("hexfp A.8p-1", (long) (h2 * 8), 42);
+		chk("hexfp .8p1", (long) (h3 * 8), 8);
+		chk("hexfp 1p-2", (long) (h4 * 8), 2);
+		chk("hexfp ep0", (long) (h5 * 8), 112);
+		chk("hexfp f", (long) (hf * 8), 24);
+		chk("hexfp l", (long) hl, 1024);
+		chk("hex int e", hx, 31);
+		chk("func main", strcmp(__func__, "main"), 0);
+		chk("func other", strcmp(fname(), "fname"), 0);
+		chk("func len", sizeof(__func__) >= 4, 1);
 	}
 
 	if (bad)

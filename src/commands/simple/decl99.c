@@ -5,6 +5,10 @@
 
 typedef int T;
 
+#define SUM3(...) sum3(__VA_ARGS__)
+#define CHK(what, ...) chk(what, __VA_ARGS__)
+#define NAME(...) #__VA_ARGS__
+
 struct fa { int n; int v[]; };
 struct fb { char c; int v[]; };
 struct fc { char c; char s[]; };
@@ -42,6 +46,11 @@ static long sump(struct P p)
 }
 
 static int gv = 7;
+
+static int sum3(int a, int b, int c)
+{
+	return a + b + c;
+}
 
 static void copyn(char *restrict d, const char *__restrict s, int n)
 {
@@ -193,6 +202,11 @@ int main(void)
 		chk("cl lvalue", ((struct P){.x = 3}).x = 7, 7);
 		(int[]){1}[0] = 5;
 	}
+
+	/* variadic macros */
+	CHK("va sum", SUM3(1, 2, 3), 6);
+	CHK("va name", NAME(a, b)[0] + NAME(a, b)[1] + NAME(a, b)[2], 'a' + ',' + ' ');
+	CHK("va nested", SUM3(gv, 1, 2) + SUM3(0, 0, gv), 10 + 7);
 
 	/* flexible array members */
 	chk("fa size", sizeof(struct fa), 2);

@@ -4,6 +4,8 @@
 #include <string.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdint.h>
+#include <inttypes.h>
 
 typedef int T;
 
@@ -288,6 +290,34 @@ int main(void)
 		chk("func main", strcmp(__func__, "main"), 0);
 		chk("func other", strcmp(fname(), "fname"), 0);
 		chk("func len", sizeof(__func__) >= 4, 1);
+	}
+
+	{
+		int8_t i8 = INT8_MIN;
+		uint8_t u8 = UINT8_MAX;
+		int16_t i16 = INT16_MIN;
+		uint16_t u16 = UINT16_MAX;
+		int32_t i32 = INT32_MIN;
+		uint32_t u32 = UINT32_MAX;
+		static int32_t gi;
+		intptr_t ip = (intptr_t) &gi;
+		char buf[40];
+
+		chk("stdint sizes", sizeof(int8_t) * 1000 + sizeof(int16_t) * 100 + sizeof(int32_t) * 10 + sizeof(intptr_t), 1000 + 200 + 40 + 2);
+		chk("stdint int8", i8, -128);
+		chk("stdint uint8", u8, 255);
+		chk("stdint int16", i16, -32768L);
+		chk("stdint uint16", u16, 65535L);
+		chk("stdint int32", i32 == -2147483647L - 1, 1);
+		chk("stdint uint32", u32 == 4294967295UL, 1);
+		chk("stdint uint32 +1", (uint32_t) (u32 + 1), 0);
+		chk("stdint intptr", (int32_t *) ip == &gi, 1);
+		chk("stdint size_max", SIZE_MAX == 65535U, 1);
+		chk("stdint intmax", sizeof(intmax_t), 4);
+		chk("stdint const", INT32_C(100000) + UINT16_C(7) * 0, 100000L);
+		chk("stdint least", sizeof(int_least16_t) + sizeof(uint_fast32_t), 6);
+		sprintf(buf, "%" PRId32 " %" PRIu16 " %" PRIx32, (int32_t) 123456L, (uint16_t) 513, (uint32_t) 0xbeefL);
+		chk("inttypes", strcmp(buf, "123456 513 beef"), 0);
 	}
 
 	if (bad)

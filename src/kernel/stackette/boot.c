@@ -3,7 +3,6 @@
 
 #define SMMU ((volatile unsigned *) 0xf100)
 #define DATA_MMU 48
-#define FLASH 0x2000
 #define WINDOW ((unsigned *) 0xb000)
 #define DWINDOW ((unsigned *) 0xc000)
 
@@ -11,6 +10,8 @@
 #define SHADOW 0x40
 #define SHADOW_MAX 16
 
+unsigned image_page;		/* the physical page of the start of the image: the flash, or
+				 * the RAM when the loader has put it there */
 unsigned table_page;		/* the flash page of the table of the processes */
 unsigned text_end;		/* the end of the kernel's text */
 
@@ -20,15 +21,17 @@ unsigned et, ed, eb;
 {
   register unsigned i, n;
   register unsigned *s, *d;
-  unsigned first, pages;
+  unsigned first, pages, base;
   register volatile unsigned *p, *q, *r;
 
-  /* the code pages of the kernel are the flash */
+  /* the code pages of the kernel are the image: the loader (or the reset)
+   * has mapped its first page, and it is where this code is */
+  base = *SMMU;
   /* no shifts: the helper routines are not in the first page */
   n = 0;
   for (i = et; i >= 0x1000; i -= 0x1000) n++;
   p = SMMU;
-  for (i = 0; i <= n; i++) *p++ = FLASH + i;
+  for (i = 0; i <= n; i++) *p++ = base + i;
 
   /* the rom and the data: the image is in the flash from the next page, it
    * goes to the data space from 0x1000 (RAM page 1), a page at a time through
@@ -43,7 +46,7 @@ unsigned et, ed, eb;
   q = SMMU + DATA_MMU + 11;
   d = (unsigned *) 0x1000;
   for (n = 0; n < pages; n++) {
-	*q = FLASH + first + n;
+	*q = base + first + n;
 	s = WINDOW;
 	for (i = 0; i < 2048; i++) *d++ = *s++;
   }
@@ -55,7 +58,7 @@ unsigned et, ed, eb;
   if (first <= SHADOW_MAX) {
 	r = SMMU + DATA_MMU + 12;
 	for (n = 0; n < first; n++) {
-		*q = FLASH + n;
+		*q = base + n;
 		*r = SHADOW + n;
 		s = WINDOW;
 		d = DWINDOW;
@@ -73,6 +76,7 @@ unsigned et, ed, eb;
   /* the bss */
   for (d = (unsigned *) ed; d < (unsigned *) eb; d++) *d = 0;
 
+  image_page = base;
   table_page = first + pages;
   text_end = et;		/* (after the bss is cleared) */
 }

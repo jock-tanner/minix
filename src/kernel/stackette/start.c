@@ -15,6 +15,7 @@
 #define ENT_WORDS	8
 #define MAX_IMAGES	8
 
+extern unsigned image_page;	/* boot.c: where the image is (flash or RAM) */
 extern unsigned table_page;	/* boot.c: the flash page of the table */
 extern unsigned text_end;	/* boot.c: the end of the kernel's text */
 
@@ -99,8 +100,8 @@ PUBLIC void kmain()
   /* The kernel: its text is in the flash, and executed from the copy of it in
    * the RAM (bootc) when it fits there. */
   header(0, (text_end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1), 0, 0,
-				KDATA_PAGES * PAGE_SIZE, FLASH_PAGE);
-  code_base = (phys_bytes) FLASH_PAGE << PAGE_SHIFT;
+				KDATA_PAGES * PAGE_SIZE, image_page);
+  code_base = (phys_bytes) image_page << PAGE_SHIFT;
   data_base = 0;
   aout = vir2phys(aout_table);
   mon_params = vir2phys(k_environ);
@@ -109,14 +110,14 @@ PUBLIC void kmain()
   /* The servers and INIT: the text and then the data, one after the other
    * from the start of the free memory.
    */
-  SMMU(SP_DATA, WIN_SRC) = FLASH_PAGE + table_page;
+  SMMU(SP_DATA, WIN_SRC) = image_page + table_page;
   e = WINDOW(WIN_SRC);
   if (e[0] != KS_MAGIC) panic("no table of images in the flash", NO_NUM);
   n = e[1];
   if (n > MAX_IMAGES) n = MAX_IMAGES;
   next = FIRST_USER_PAGE;
   for (i = 0; i < n; i++) {
-	SMMU(SP_DATA, WIN_SRC) = FLASH_PAGE + table_page;
+	SMMU(SP_DATA, WIN_SRC) = image_page + table_page;
 	e = WINDOW(WIN_SRC) + 2 + ENT_WORDS * i;
 	tpage = e[0];
 	ntp = e[1];
@@ -124,19 +125,19 @@ PUBLIC void kmain()
 	dlen = e[3];
 	bss = e[4];
 	total = e[5];
-	phys_copy_sys((phys_bytes) (FLASH_PAGE + tpage) << PAGE_SHIFT,
+	phys_copy_sys((phys_bytes) (image_page + tpage) << PAGE_SHIFT,
 		(phys_bytes) next << PAGE_SHIFT,
 		(phys_bytes) ntp << PAGE_SHIFT);
 	zero_pages(next + ntp, total >> PAGE_SHIFT);
-	phys_copy_sys((phys_bytes) (FLASH_PAGE + dpage) << PAGE_SHIFT,
+	phys_copy_sys((phys_bytes) (image_page + dpage) << PAGE_SHIFT,
 		(phys_bytes) (next + ntp) << PAGE_SHIFT, (phys_bytes) dlen);
 	header(1 + i, ntp << PAGE_SHIFT, dlen, bss, total, next);
 	next += ntp + (total >> PAGE_SHIFT);
   }
 
-  SMMU(SP_DATA, WIN_SRC) = FLASH_PAGE + table_page;
+  SMMU(SP_DATA, WIN_SRC) = image_page + table_page;
   e = WINDOW(WIN_SRC) + 2 + ENT_WORDS * n;
-  rom_base = (phys_bytes) (FLASH_PAGE + e[0]) << PAGE_SHIFT;
+  rom_base = (phys_bytes) (image_page + e[0]) << PAGE_SHIFT;
   rom_size = e[1] | ((unsigned long) e[2] << 16);
 
   main();

@@ -5,17 +5,21 @@ it as a terminal program with XMODEM would. The model of the chip
 (epcs_model.py) says if the loader did anything that the real chip would not
 like.
 
-    python3 test_loader.py [loader.bin]       (build it with build.sh first)
+    python3 test_loader.py [loader.bin]       (build it with build.sh first, and
+    the stand-in for the kernel, stub.bin, with build-test.sh)
 
 STACKETTE is the stackette repository (default: next to this one).
 """
 import os
 import random
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.environ.get('STACKETTE', os.path.join(HERE, '..', '..', 'stackette')))
 
+from ide_model import CFCard  # noqa: E402
 from epcs_model import BASE, SECTOR  # noqa: E402
 from system_model import SystemModel  # noqa: E402
 
@@ -108,10 +112,39 @@ def boot(config=b''):
     return t, image
 
 
+STUB = os.environ.get('STUB_BIN', os.path.join(os.path.dirname(IMAGE), 'stub.bin'))
+
+
+def card_image(stub, parts=1, active=1):
+    """An MBR and a Minix file system with /boot/image, as the Makefile makes it."""
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'root', 'boot'))
+        os.makedirs(os.path.join(d, 'root', 'etc'))
+        open(os.path.join(d, 'root', 'etc', 'rc'), 'w').write('x' * 3000)
+        if stub is not None:
+            open(os.path.join(d, 'root', 'boot', 'image'), 'wb').write(stub)
+        fs = os.path.join(d, 'root.img')
+        out = os.path.join(d, 'cf.img')
+        subprocess.check_call([sys.executable, os.path.join(HERE, 'mkminixfs.py'), '-o', fs,
+                               '--blocks', '2048', '--inodes', '64', os.path.join(d, 'root')])
+        subprocess.check_call([sys.executable, os.path.join(HERE, 'mkmbr.py'), '-o', out, fs])
+        img = bytearray(open(out, 'rb').read())
+    if not active:
+        img[446] = 0
+    return img
+
+
+def boot_card(img):
+    t, _ = boot()
+    card = CFCard(sectors=len(img) // 512)
+    card.image[:] = img
+    t.m.ide_dev = card
+    return t
+
+
 def test_menu():
     t, _ = boot()
-    t.send(b'1')
-    t.expect('Not there yet')
+    t.send(b'x')
     t.expect('> ')
     t.send(b'x')
     t.expect('> ')
@@ -195,6 +228,30 @@ def test_update_refuses_other_files():
     assert t.chip.erased == []
 
 
+def test_boot_cf():
+    stub = open(STUB, 'rb').read()
+    t = boot_card(card_image(stub))
+    t.send(b'1')
+    t.expect('Loading /boot/image: 12 KiB')
+    t.expect('Stackette: Minix boot', 30000000)
+    t.expect('image 1ffd table 2 code 0040')
+
+
+def test_boot_cf_errors():
+    t = boot_card(card_image(None))
+    t.send(b'1')
+    t.expect('No /boot/image on the card')
+    t.expect('> ')
+    t = boot_card(card_image(b'x', active=0))
+    t.send(b'1')
+    t.expect('No active Minix partition')
+    t.expect('> ')
+    t = boot_card(bytearray(1024 * 1024))
+    t.send(b'1')
+    t.expect('No partition table')
+    t.expect('> ')
+
+
 def main():
     n = 0
     for name, f in sorted(globals().items()):
@@ -207,3 +264,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

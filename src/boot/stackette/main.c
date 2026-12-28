@@ -122,7 +122,7 @@ int main()
 	puts("\n");
 	switch (c) {
 	case '1':
-		puts("Not there yet.\n");
+		boot_cf();
 		break;
 	case '2':
 		do_config();

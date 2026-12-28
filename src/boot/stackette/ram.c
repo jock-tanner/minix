@@ -10,6 +10,13 @@ unsigned page;
   return WIN;
 }
 
+unsigned char *ram_abs(page)
+unsigned page;
+{
+  *WIN_MMU = page;
+  return WIN;
+}
+
 /* Put n bytes (a multiple of UNIT) at the unit `unit` of the buffer. */
 void ram_put(unit, src, n)
 unsigned unit;

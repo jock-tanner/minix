@@ -13,6 +13,7 @@
 #define FL_CS		(*(volatile unsigned *) 0xf04a)
 #define SMMU		((volatile unsigned *) 0xf100)
 #define DATA_MMU	48
+#define IDE(n)		(*(volatile unsigned *) (0xf080 + 2 * (n)))
 
 /* the data windows onto the physical pages of the RAM: the pages 11 and 12 of
  * the data space (boot.c uses them in the same way) */
@@ -57,3 +58,21 @@ int fl_check(void);			/* is it an EPCS64? */
 void fl_unprotect(void);
 int fl_write(unsigned sector, unsigned units);	/* from the buffer, verified */
 void fl_read(unsigned sector, unsigned off, unsigned char *buf, unsigned n);
+
+/* ram.c: any page of the RAM in the window */
+unsigned char *ram_abs(unsigned page);
+
+/* ide.c: the card in True IDE mode, one sector (512 bytes, as words) at a time */
+int ide_init(void);			/* 0, or -1 when there is no card */
+int ide_read(unsigned long lba, unsigned *buf);
+
+/* cf.c: the system image of the card, /boot/image of the active Minix
+ * partition (type 0x81 in the MBR), goes to the top of the RAM, and the
+ * kernel is entered (enter.s). Comes back only with an error: the message
+ * is printed. */
+void boot_cf(void);
+
+/* enter.s: image_page is the page of the RAM where the image is; enter()
+ * maps it as the code page 0 and jumps to its start */
+extern unsigned image_page;
+void enter(void);

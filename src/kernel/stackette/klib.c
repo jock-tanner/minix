@@ -9,6 +9,8 @@
 #include "../proc.h"
 #include "stackette.h"
 
+extern unsigned image_page;	/* boot.c: where the image is (flash or RAM) */
+
 PUBLIC unsigned phys_page(a)
 phys_bytes a;
 {
@@ -147,6 +149,7 @@ PUBLIC void mem_init()
  */
   mem[0].base = FIRST_USER_PAGE;
   mem[0].size = RAM_PAGES - FIRST_USER_PAGE;
+  if (image_page < RAM_PAGES) mem[0].size = image_page - FIRST_USER_PAGE;
   tot_mem_size = RAM_PAGES;
 }
 

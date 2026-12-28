@@ -13,7 +13,11 @@
 #                   dd if=cf.img of=/dev/sdX bs=1M
 #   ROOT=cf         the root file system is on the card (CF_MB MiB, 32 by
 #                   default, with idepio=4 in the kernel if IDEPIO=4) and
-#                   not in the flash, which then holds the kernel only
+#                   not in the flash. The kernel and the servers (flash.bin)
+#                   are the file /boot/image of the card, and the flash gets
+#                   the loader ($(W)/loader.bin, src/boot/stackette) that
+#                   reads it: write it with flashtool or send it to the
+#                   loader's menu (3)
 #   CF_INODES       the number of inodes of the root file system (1024 by
 #                   default, for ROOT=cf)
 #   EXTRA_ROOT=dir  a tree to copy into the root file system (selfhost/build.sh
@@ -46,10 +50,11 @@ LIBSRC := $(shell find $(M)/src/lib -name '*.[chs]')
 ROOT ?= ram
 CF_MB ?= 32
 CF_INODES ?= 1024
-.PHONY: all root.img cf.img inet clean
+.PHONY: all root.img cf.img loader.bin inet clean
 ifeq ($(ROOT),cf)
-all: $(W)/flash.bin $(W)/cf.img
+all: $(W)/loader.bin $(W)/flash.bin $(W)/cf.img
 KDEFS := -DROOT_CF
+CFIMAGE := $(W)/flash.bin
 ifeq ($(IDEPIO),4)
 KDEFS += -DIDEPIO_4
 endif
@@ -57,11 +62,16 @@ KROOT :=
 MKFS_ARGS := --blocks $(shell expr $(CF_MB) \* 1024) --inodes $(CF_INODES)
 else
 all: $(W)/flash.bin
+CFIMAGE :=
 KDEFS :=
 KROOT := ROOTFS=$(W)/root.img
 MKFS_ARGS :=
 endif
 cf.img: $(W)/cf.img
+loader.bin: $(W)/loader.bin
+$(W)/loader.bin: $(wildcard $(M)/src/boot/stackette/*) $(TOOLS)/mkflash.py
+	ACK=$(ACK) W=$(W)/loader sh $(M)/src/boot/stackette/build.sh
+	cp $(W)/loader/loader.bin $@
 $(W)/cf.img: $(W)/root.img $(TOOLS)/mkmbr.py
 	python3 $(TOOLS)/mkmbr.py -o $@ $(W)/root.img
 
@@ -200,7 +210,7 @@ ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests
 NET ?= ifconfig ping tcpd telnetd login add_route passwd su chown ftpd ftp telnet
 USRBIN := $(NET)
 root.img: $(W)/root.img
-$(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/inetovl/inet.aout $(wildcard $(TOOLS)/root/etc/*) $(if $(EXTRA_ROOT),$(shell find $(EXTRA_ROOT) -type f))
+$(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/inetovl/inet.aout $(wildcard $(TOOLS)/root/etc/*) $(CFIMAGE) $(if $(EXTRA_ROOT),$(shell find $(EXTRA_ROOT) -type f))
 	rm -rf $(W)/root
 	mkdir -p $(W)/root/bin $(W)/root/etc $(W)/root/dev $(W)/root/usr/adm $(W)/root/usr/bin $(W)/root/tmp
 	cp $(addprefix $(W)/bin/,$(ROOTBIN)) $(W)/root/bin/
@@ -213,6 +223,7 @@ $(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/
 	chmod 755 $(W)/root/bin/* $(W)/root/usr/bin/*
 	chmod 755 $(W)/root/usr/sbin/getty; chmod 4755 $(W)/root/usr/lib/pwdauth
 	for f in su passwd; do test -f $(W)/root/usr/bin/$$f && chmod 4755 $(W)/root/usr/bin/$$f; done; true
+	$(if $(CFIMAGE),mkdir -p $(W)/root/boot; cp $(CFIMAGE) $(W)/root/boot/image)
 	$(if $(EXTRA_ROOT),cp -R $(EXTRA_ROOT)/. $(W)/root/)
 	touch $@
 $(W)/root.img: $(W)/root.stamp $(TOOLS)/mkminixfs.py

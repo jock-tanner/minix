@@ -1,0 +1,135 @@
+#include "loader.h"
+
+/* The first stage of the Stackette: a menu on the serial port. */
+
+#define VERSION	"0.1"
+
+static void xmodem_error(r)
+int r;
+{
+  puts(r == XM_CANCEL ? "\nCancelled.\n" :
+	r == XM_BIG ? "\nToo big: 1 MiB at most.\n" : "\nTransfer failed.\n");
+}
+
+static int confirm(what)
+char *what;
+{
+  int c;
+
+  puts(what);
+  puts(" Type YES to go on: ");
+  if ((c = getc_wait()) != 'Y') goto no;
+  putc(c);
+  if ((c = getc_wait()) != 'E') goto no;
+  putc(c);
+  if ((c = getc_wait()) != 'S') goto no;
+  putc(c);
+  puts("\n");
+  return 1;
+no:
+  puts("\nNot done.\n");
+  return 0;
+}
+
+static void report(r)
+int r;
+{
+  if (r == 0) {
+	puts("\nWritten and verified.\n");
+	return;
+  }
+  puts("\nFAILED (");
+  put_dec(-r);
+  puts(r == -1 ? ": erase" : r == -2 ? ": program" : ": verify");
+  puts("). The flash is not good now: do it again, or use the JTAG.\n");
+}
+
+/* The FPGA configuration (the raw programming data, .rpd), at the start of the chip. */
+static void do_config()
+{
+  int units;
+  unsigned bytes_k;
+
+  puts("Send the FPGA configuration (.rpd) with XMODEM-CRC...\n");
+  units = xmodem_recv(BUF_PAGES * UNITS_PAGE);
+  if (units < 0) {
+	xmodem_error(units);
+	return;
+  }
+  bytes_k = (units + 7) / 8;
+  puts("\nReceived ");
+  put_dec(bytes_k);
+  puts(" KiB.\n");
+  if (units == 0) return;
+  if (fl_check()) {
+	puts("The flash is not an EPCS64.\n");
+	return;
+  }
+  if (!confirm("The configuration in the flash will be replaced.")) return;
+  fl_unprotect();
+  report(fl_write(0, units));
+}
+
+/* The loader itself, at the start of the window. */
+static void do_update()
+{
+  int units;
+  unsigned char old[16];
+  unsigned char *new;
+  unsigned i;
+
+  puts("Send the new loader (flash image) with XMODEM-CRC...\n");
+  units = xmodem_recv(BUF_PAGES * UNITS_PAGE);
+  if (units < 0) {
+	xmodem_error(units);
+	return;
+  }
+  puts("\nReceived ");
+  put_dec((units + 7) / 8);
+  puts(" KiB.\n");
+  if (units == 0) return;
+  if (fl_check()) {
+	puts("The flash is not an EPCS64.\n");
+	return;
+  }
+  /* the image starts like this loader: the start code is the same */
+  fl_read(WINDOW_SECTOR, 0, old, 16);
+  new = ram_map(0);
+  for (i = 0; i < 16; i++) {
+	if (old[i] != new[i]) {
+		puts("This is not a loader image (the start differs).\n");
+		return;
+	}
+  }
+  if (!confirm("The loader will be replaced; a failure needs the JTAG.")) return;
+  fl_unprotect();
+  report(fl_write(WINDOW_SECTOR, units));
+}
+
+int main()
+{
+  int c;
+
+  timer_init();
+  for (;;) {
+	puts("\nStackette loader " VERSION "\n");
+	puts("  1  boot Minix from the CF card\n");
+	puts("  2  receive the FPGA configuration (XMODEM)\n");
+	puts("  3  receive a new loader (XMODEM)\n");
+	puts("> ");
+	c = getc_wait();
+	putc(c);
+	puts("\n");
+	switch (c) {
+	case '1':
+		puts("Not there yet.\n");
+		break;
+	case '2':
+		do_config();
+		break;
+	case '3':
+		do_update();
+		break;
+	}
+  }
+}

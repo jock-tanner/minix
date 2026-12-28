@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""
+Runs the loader (src/boot/stackette) on the model of the system and talks to
+it as a terminal program with XMODEM would. The model of the chip
+(epcs_model.py) says if the loader did anything that the real chip would not
+like.
+
+    python3 test_loader.py [loader.bin]       (build it with build.sh first)
+
+STACKETTE is the stackette repository (default: next to this one).
+"""
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.environ.get('STACKETTE', os.path.join(HERE, '..', '..', 'stackette')))
+
+from epcs_model import BASE, SECTOR  # noqa: E402
+from system_model import SystemModel  # noqa: E402
+
+SOH, STX, EOT, ACK, NAK, CAN = 1, 2, 4, 6, 21, 24
+IMAGE = os.environ.get('LOADER_BIN', '/tmp/loader/loader.bin')
+
+
+def crc16(data):
+    crc = 0
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = (crc << 1 ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xffff
+    return crc
+
+
+def packet(no, data, size):
+    data = data + b'\x1a' * (size - len(data))
+    c = crc16(data)
+    return bytes([SOH if size == 128 else STX, no & 255, ~no & 255]) + data + bytes([c >> 8, c & 255])
+
+
+class Terminal:
+    def __init__(self, image, config=b''):
+        self.m = SystemModel(image)
+        self.m.epcs.mem[:len(config)] = config
+        self.seen = 0
+
+    @property
+    def chip(self):
+        return self.m.epcs
+
+    def run(self, until, limit=3000000):
+        """Run until `until(new output)`; the new output."""
+        m = self.m
+        n = 0
+        while n < limit:
+            for _ in range(500):
+                m.step_one()
+            n += 500
+            new = bytes(m.out[self.seen:])
+            if until(new):
+                self.seen = len(m.out)
+                return new
+        raise AssertionError('no answer, the output so far: %r' % bytes(m.out[self.seen:])[-200:])
+
+    def expect(self, text, limit=3000000):
+        """Run until `text` is in the output; what follows it stays unread."""
+        if isinstance(text, str):
+            text = text.encode()
+        m = self.m
+        n = 0
+        while n < limit:
+            for _ in range(500):
+                m.step_one()
+            n += 500
+            i = bytes(m.out).find(text, self.seen)
+            if i >= 0:
+                self.seen = i + len(text)
+                return
+        raise AssertionError('no %r, the output so far: %r' % (text, bytes(m.out[self.seen:])[-200:]))
+
+    def send(self, data):
+        self.m.uart_feed(data)
+
+    def transfer(self, data, size=128, corrupt=(), dup=()):
+        """XMODEM-CRC from the first C: returns when the EOT is ACKed."""
+        self.expect('...\r\nC')
+        blocks = [data[i:i + size] for i in range(0, len(data), size)] or [b'']
+        for k, b in enumerate(blocks, 1):
+            p = packet(k, b, size)
+            if k in corrupt:
+                bad = bytearray(p)
+                bad[10] ^= 0x40
+                self.send(bytes(bad))
+                assert self.run(lambda o: o != b'')[-1:] == bytes([NAK])
+            self.send(p)
+            assert self.run(lambda o: o != b'')[-1:] == bytes([ACK]), k
+            if k in dup:
+                self.send(p)
+                assert self.run(lambda o: o != b'')[-1:] == bytes([ACK]), k
+        self.send(bytes([EOT]))
+        self.expect(bytes([ACK]))
+
+
+def boot(config=b''):
+    image = open(IMAGE, 'rb').read()
+    t = Terminal(image, config)
+    t.expect('> ')
+    return t, image
+
+
+def test_menu():
+    t, _ = boot()
+    t.send(b'1')
+    t.expect('Not there yet')
+    t.expect('> ')
+    t.send(b'x')
+    t.expect('> ')
+
+
+def test_config_write():
+    rng = random.Random(1)
+    config = bytes(rng.getrandbits(8) for _ in range(5000))
+    t, image = boot()
+    window = bytes(t.chip.mem[BASE:BASE + len(image)])
+    assert window == image
+    t.send(b'2')
+    t.transfer(config, 1024, corrupt=(2,), dup=(3,))
+    t.expect('Received 5 KiB')
+    t.expect('YES')
+    t.send(b'YES')
+    t.expect('Written and verified')
+    c = t.chip
+    padded = config + b'\x1a' * (5120 - len(config))
+    assert c.mem[:5120] == padded
+    assert c.mem[5120:SECTOR] == b'\xff' * (SECTOR - 5120)
+    assert c.erased == [0], c.erased
+    assert c.programmed == 20, c.programmed
+    assert bytes(c.mem[BASE:BASE + len(image)]) == image        # the window is untouched
+    assert c.violations == [], c.violations
+    t.expect('> ')
+
+
+def test_config_cancelled():
+    t, image = boot(config=b'\x55' * 1000)
+    t.send(b'2')
+    t.expect('...\r\nC')
+    t.send(bytes([CAN, CAN]))
+    t.expect('Cancelled')
+    t.expect('> ')
+    assert t.chip.mem[:1000] == b'\x55' * 1000 and t.chip.erased == []
+
+
+def test_config_declined():
+    t, image = boot(config=b'\x55' * 1000)
+    t.send(b'2')
+    t.transfer(b'abc' * 100)
+    t.expect('YES')
+    t.send(b'no')
+    t.expect('Not done')
+    assert t.chip.mem[:1000] == b'\x55' * 1000 and t.chip.erased == []
+
+
+def test_cancel_after_a_block():
+    t, image = boot()
+    t.send(b'2')
+    t.expect('...\r\nC')
+    # nothing is written until the transfer is complete and confirmed
+    t.send(packet(1, b'x' * 1024, 1024))
+    t.expect(bytes([ACK]))
+    t.send(bytes([CAN, CAN]))
+    t.expect('Cancelled')
+    assert t.chip.erased == []
+
+
+def test_update():
+    t, image = boot(config=b'\xaa' * 3000)
+    new = image + bytes(range(256)) * 4
+    t.send(b'3')
+    t.transfer(new, 1024)
+    t.expect('YES')
+    t.send(b'YES')
+    t.expect('Written and verified')
+    c = t.chip
+    assert c.mem[BASE:BASE + len(new)] == new
+    assert c.erased == [BASE], c.erased
+    assert c.mem[:3000] == b'\xaa' * 3000
+    assert c.violations == [], c.violations
+
+
+def test_update_refuses_other_files():
+    t, image = boot()
+    t.send(b'3')
+    t.transfer(b'not a loader' * 20)
+    t.expect('not a loader image')
+    assert t.chip.erased == []
+
+
+def main():
+    n = 0
+    for name, f in sorted(globals().items()):
+        if name.startswith('test_') and callable(f):
+            print(name, '...', flush=True)
+            f()
+            n += 1
+    print(n, 'loader tests passed')
+
+
+if __name__ == '__main__':
+    main()

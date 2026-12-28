@@ -1,0 +1,146 @@
+#include "loader.h"
+
+/* XMODEM-CRC with blocks of 128 and 1024 bytes into the transfer buffer.
+ * Stop and wait: the sender waits for the ACK of every block, so the loader
+ * has time to store it, and needs no flow control. The last block is padded by
+ * the sender (usually with 0x1a). */
+
+#define SOH	0x01
+#define STX	0x02
+#define EOT	0x04
+#define ACK	0x06
+#define NAK	0x15
+#define CAN	0x18
+#define ESC	0x1b
+
+#define START_MS	3000		/* between two C */
+#define BLOCK_MS	1000		/* in a block */
+#define WAIT_MS		10000		/* for the next block */
+#define MAX_ERRORS	10
+
+static unsigned char blk[1024];
+static unsigned crctab[256];
+
+static void crc_init()
+{
+  unsigned i, c;
+  int k;
+
+  for (i = 0; i < 256; i++) {
+	c = i << 8;
+	for (k = 0; k < 8; k++) c = (c & 0x8000) ? (c << 1) ^ 0x1021 : c << 1;
+	crctab[i] = c;
+  }
+}
+
+static unsigned crc16(p, n)
+unsigned char *p;
+unsigned n;
+{
+  unsigned crc = 0;
+
+  while (n-- > 0) crc = (crc << 8) ^ crctab[(crc >> 8) ^ *p++];
+  return crc;
+}
+
+static void drain()
+{
+  while (getc_ms(50) >= 0) {}
+}
+
+static void cancel()
+{
+  putc(CAN);
+  putc(CAN);
+  putc(CAN);
+}
+
+/* A block after its first byte (SOH or STX): 0 good (in blk, number in *no),
+ * -1 bad or late. */
+static int block(c, no, size)
+int c;
+unsigned *no, *size;
+{
+  int n, a, b, hi, lo, i;
+  unsigned sz = c == SOH ? 128 : 1024;
+
+  if ((a = getc_ms(BLOCK_MS)) < 0 || (b = getc_ms(BLOCK_MS)) < 0) return -1;
+  for (i = 0; i < sz; i++) {
+	if ((n = getc_ms(BLOCK_MS)) < 0) return -1;
+	blk[i] = n;
+  }
+  if ((hi = getc_ms(BLOCK_MS)) < 0 || (lo = getc_ms(BLOCK_MS)) < 0) return -1;
+  if ((a ^ b) != 0xff) return -1;
+  if (crc16(blk, sz) != (hi << 8 | lo)) return -1;
+  *no = a;
+  *size = sz;
+  return 0;
+}
+
+int xmodem_recv(max_units)
+unsigned max_units;
+{
+  unsigned units = 0, no, size, expect = 1, errors = 0, t;
+  int c = -1;
+
+  crc_init();
+  /* ask for the CRC variant until a block comes */
+  for (;;) {
+	putc('C');
+	t = ms_now();
+	while (!ms_over(t, START_MS)) {
+		if ((c = getc_ms(100)) >= 0) break;
+	}
+	if (c == SOH || c == STX || c == EOT) break;
+	if (c == ESC) return XM_CANCEL;
+	if (c == CAN) {
+		if (getc_ms(1000) == CAN) return XM_CANCEL;
+	}
+	c = -1;
+  }
+
+  for (;;) {
+	if (c == EOT) {
+		putc(ACK);
+		return units;
+	}
+	if (c == CAN) {
+		if (getc_ms(BLOCK_MS) == CAN) return XM_CANCEL;
+	} else if (c == SOH || c == STX) {
+		if (block(c, &no, &size) == 0) {
+			if (no == ((expect - 1) & 0xff)) {
+				putc(ACK);		/* again: the ACK was lost */
+				errors = 0;
+			} else if (no == (expect & 0xff)) {
+				if (units + size / UNIT > max_units) {
+					cancel();
+					return XM_BIG;
+				}
+				ram_put(units, blk, size);
+				units += size / UNIT;
+				expect++;
+				errors = 0;
+				putc(ACK);
+			} else {
+				cancel();		/* out of sequence */
+				return XM_FAIL;
+			}
+		} else {
+			drain();
+			if (++errors >= MAX_ERRORS) {
+				cancel();
+				return XM_FAIL;
+			}
+			putc(NAK);
+		}
+	} else if (c < 0) {
+		if (++errors >= MAX_ERRORS) {
+			cancel();
+			return XM_FAIL;
+		}
+		putc(NAK);
+	}
+	/* anything else is noise: the next byte */
+	c = getc_ms(WAIT_MS);
+  }
+}

@@ -1,0 +1,40 @@
+! The start of the loader, the first stage of the Stackette: address 0 of the
+! flash window (the reset vector).
+! The CPU starts it with PSP = 0xf000, RSP = 0 and PFP = PSP, so a function can
+! be called at once. The ID register is 0 only after a power-up; a fault of the
+! system context enters this address again, with another ID.
+!
+! bootc(endtext, enddata, endbss), in boot.c, maps the code pages (a copy of
+! the text in the RAM: from there on the flash can be written without taking
+! the code away), copies the rom and data image and clears the bss; then
+! main() runs.
+
+.sect .text
+.sect .rom
+.sect .data
+.sect .bss
+.sect .text
+
+.define begtext
+.extern endtext, enddata, endbss, _bootc, _main
+
+begtext:
+	ld push, [0xf02e]
+	sub tos, $0
+	st null, pop
+	skip eq
+	bra fault
+	ld push, #endbss
+	ld push, #enddata
+	ld push, #endtext
+	calla _bootc
+	calla _main
+halt:
+	bra halt
+
+! a fault of the system context: write ! and stop (there is no reset: the
+! loader does not take the faults)
+fault:
+	ld push, $33
+	st [0xf000], pop
+	bra halt

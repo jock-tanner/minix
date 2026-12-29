@@ -226,8 +226,9 @@ $(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/
 	cp $(addprefix $(W)/bin/,$(USRBIN)) $(W)/root/usr/bin/
 	cp $(W)/inetovl/inet.aout $(W)/root/bin/inet
 	mkdir -p $(W)/root/usr/lib $(W)/root/usr/sbin; cp $(W)/bin/pwdauth $(W)/root/usr/lib/pwdauth; cp $(W)/bin/getty $(W)/root/usr/sbin/getty
-	for l in reboot poweroff; do cp $(W)/bin/halt $(W)/root/bin/$$l; done
-	for l in rm mv ln; do cp $(W)/bin/cp $(W)/root/bin/$$l; done; cp $(W)/bin/test $(W)/root/bin/[
+	# the multicall programs are hard links (mkminixfs.py keeps them)
+	for l in reboot poweroff; do ln $(W)/root/bin/halt $(W)/root/bin/$$l; done
+	for l in rm mv ln; do ln $(W)/root/bin/cp $(W)/root/bin/$$l; done; ln $(W)/root/bin/test $(W)/root/bin/[
 	cp $(TOOLS)/root/etc/* $(W)/root/etc/
 	: > $(W)/root/usr/adm/wtmp; : > $(W)/root/etc/utmp
 	chmod 755 $(W)/root/bin/* $(W)/root/usr/bin/*

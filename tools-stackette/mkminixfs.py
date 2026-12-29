@@ -39,6 +39,7 @@ class Fs:
         s.next_ino = 1
         s.next_zone = s.first_data
         s.now = int(time.time())
+        s.links = {}    # (device, inode) of a host file with several links -> inode
 
     def zone(s):
         z = s.next_zone
@@ -136,9 +137,19 @@ def build(fs, path, parent, devs, prefix):
             ino = build(fs, full, me, devs, prefix + '/' + name)
             fs.inodes[me][1] += 1
         elif stat.S_ISREG(st.st_mode):
-            data = open(full, 'rb').read()
-            mode = stat.S_IFREG | (st.st_mode & 0o7777)
-            ino = fs.inode(mode, len(data), fs.write_data(data))
+            # hard links on the host (ln a b: the multicall programs such as
+            # halt, reboot and poweroff) are hard links in the image: one
+            # inode, one set of zones, a count of links
+            key = (st.st_dev, st.st_ino)
+            if st.st_nlink > 1 and key in fs.links:
+                ino = fs.links[key]
+                fs.inodes[ino][1] += 1
+            else:
+                data = open(full, 'rb').read()
+                mode = stat.S_IFREG | (st.st_mode & 0o7777)
+                ino = fs.inode(mode, len(data), fs.write_data(data))
+                if st.st_nlink > 1:
+                    fs.links[key] = ino
         else:
             continue
         entries.append((name, ino))

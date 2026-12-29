@@ -72,6 +72,30 @@ int r;
   puts("). The flash is not good now: do it again, or use the JTAG.\n");
 }
 
+/* The configuration device wants every byte of the configuration with its
+ * bits in the reverse order of the .rpd file that Quartus makes (the FPGA
+ * reads the least significant bit first). */
+static void reverse_bits(units)
+unsigned units;
+{
+  unsigned char rev[256];
+  unsigned char *p;
+  unsigned i, n, page, k;
+
+  for (i = 0; i < 256; i++) {
+	n = 0;
+	for (k = 0; k < 8; k++) n |= ((i >> k) & 1) << (7 - k);
+	rev[i] = n;
+  }
+  for (page = 0; page * UNITS_PAGE < units; page++) {
+	p = ram_map(page);
+	for (i = 0; i < PAGE_BYTES; i++) {
+		*p = rev[*p];
+		p++;
+	}
+  }
+}
+
 /* The FPGA configuration (the raw programming data, .rpd), at the start of the chip. */
 static void do_config()
 {
@@ -94,6 +118,7 @@ static void do_config()
 	return;
   }
   if (!confirm("The configuration in the flash will be replaced.")) return;
+  reverse_bits(units);
   fl_unprotect();
   report(fl_write(0, units));
 }

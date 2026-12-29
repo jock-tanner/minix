@@ -164,7 +164,8 @@ def test_config_write():
     t.expect('Written and verified')
     c = t.chip
     padded = config + b'\x1a' * (5120 - len(config))
-    assert c.mem[:5120] == padded
+    # the bits of every byte are reversed: the .rpd is the other way round
+    assert c.mem[:5120] == bytes(int('{:08b}'.format(b)[::-1], 2) for b in padded)
     assert c.mem[5120:SECTOR] == b'\xff' * (SECTOR - 5120)
     assert c.erased == [0], c.erased
     assert c.programmed == 20, c.programmed

@@ -43,6 +43,15 @@ int r;
 /* after a good transfer: a word on the blocks that had to be sent again */
 static void retries()
 {
+  if (rx_overruns) {
+	puts("First overrun: stage ");
+	put_dec(ovr_why);
+	puts(", byte ");
+	put_dec(ovr_at);
+	puts(", block ");
+	put_dec(ovr_no);
+	puts(" (the block number is that of the block under way, 0 before its header)\n");
+  }
   if (xm_retries == 0) return;
   puts("Blocks sent again: ");
   put_dec(xm_retries);

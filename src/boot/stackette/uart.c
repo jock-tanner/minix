@@ -53,13 +53,18 @@ unsigned since, ms;
 
 /* what the receiver has seen, for the diagnostics of a failed transfer */
 unsigned rx_overruns, rx_framing;
+unsigned ovr_why, ovr_at, ovr_no;	/* where the first overrun was seen (xmodem.c) */
 
 static int rx_byte()
 {
   unsigned st;
 
   st = UART_STATUS;
-  if (st & 8) rx_overruns++;
+  if ((st & 8) && rx_overruns++ == 0) {
+	ovr_why = xm_why;
+	ovr_at = xm_at;
+	ovr_no = xm_no;
+  }
   if (st & 4) rx_framing++;
   return UART_DATA & 0xff;
 }

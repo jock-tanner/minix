@@ -106,6 +106,15 @@ $(eval $(call comp,rlogind,$(M)/src/commands/rlogind,-I$(M)/src/commands/rlogind
 $(eval $(call comp,ftp,$(M)/src/commands/ftp,-I$(M)/src/commands/ftp -I$(M)/src))
 $(eval $(call comp,ftpd,$(M)/src/commands/ftpd,-I$(M)/src/commands/ftpd -I$(M)/src))
 
+# halt, reboot and poweroff: the one program halt.c, with its log.c
+$(W)/reboot/%.o: $(M)/src/commands/reboot/%.c $(HDRS)
+	@mkdir -p $(@D)
+	@echo CC $<
+	@$(CC) -I$(M)/src/commands/reboot -I$(M)/src -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
+$(W)/bin/halt: $(W)/reboot/halt.o $(W)/reboot/log.o $(LINKDEP)
+	@mkdir -p $(@D)
+	$(MKPROC) $@ $(W)/reboot/halt.o $(W)/reboot/log.o -- --stack 0x4000 >/dev/null
+
 $(W)/init/init.o: $(M)/src/tools/init.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<
@@ -202,7 +211,7 @@ $(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOO
 
 # --- the root file system: rm, mv and ln are copies of cp
 
-ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests
+ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests halt
 # The flash holds 1 MiB, so only the commands needed to bring the network up
 # and to log in over it are in the image by default; add more with e.g.
 #   make ... NET='ifconfig ping tcpd telnetd login add_route telnet'
@@ -217,6 +226,7 @@ $(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/
 	cp $(addprefix $(W)/bin/,$(USRBIN)) $(W)/root/usr/bin/
 	cp $(W)/inetovl/inet.aout $(W)/root/bin/inet
 	mkdir -p $(W)/root/usr/lib $(W)/root/usr/sbin; cp $(W)/bin/pwdauth $(W)/root/usr/lib/pwdauth; cp $(W)/bin/getty $(W)/root/usr/sbin/getty
+	for l in reboot poweroff; do cp $(W)/bin/halt $(W)/root/bin/$$l; done
 	for l in rm mv ln; do cp $(W)/bin/cp $(W)/root/bin/$$l; done; cp $(W)/bin/test $(W)/root/bin/[
 	cp $(TOOLS)/root/etc/* $(W)/root/etc/
 	: > $(W)/root/usr/adm/wtmp; : > $(W)/root/etc/utmp

@@ -2,6 +2,7 @@
 
    halt   - calling reboot() with RBT_HALT
    reboot - calling reboot() with RBT_REBOOT
+   poweroff - the same as halt (the Stackette board cannot switch itself off)
 
    author: Edvard Tuinder   v892231@si.hhs.NL
 
@@ -51,6 +52,7 @@ char **argv;
 
   if (strcmp(prog, "halt") == 0) flag = RBT_HALT;
   if (strcmp(prog, "reboot") == 0) flag = RBT_REBOOT;
+  if (strcmp(prog, "poweroff") == 0) flag = RBT_HALT;	/* no way to switch off */
 
   i = 1;
   while (i < argc && argv[i][0] == '-') {

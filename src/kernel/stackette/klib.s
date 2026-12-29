@@ -8,12 +8,19 @@
 .sect .bss
 .sect .text
 
-.define _kcall
+.define _kcall, _reset_cpu
 
 _kcall:
 	trap $4
 	st [pfp+2], pop
 	retn $1
+
+! reset_cpu(): TRAP 63 in the system context is a soft reset of the CPU; it
+! starts address 0 (the loader) with the ID 0xbf. Does not return.
+
+_reset_cpu:
+	trap $63
+	retn $0
 
 ! wcopy(src, dst, n): copy n bytes, n even and not 0, from src to dst with one
 ! string instruction. src is an address of the stack space (the source is

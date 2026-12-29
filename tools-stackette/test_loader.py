@@ -43,11 +43,12 @@ def packet(no, data, size):
 
 
 class Terminal:
-    def __init__(self, image, config=b''):
+    def __init__(self, image, config=b'', id=0):
         self.m = SystemModel(image)
         # an instruction costs more clocks than in the default model: the
         # waits of the loader (half a second after a transfer) take fewer steps
         self.m.cycles = 50
+        self.m.id = id
         self.m.epcs.mem[:len(config)] = config
         self.seen = 0
 
@@ -108,9 +109,9 @@ class Terminal:
         self.expect(bytes([ACK]))
 
 
-def boot(config=b''):
+def boot(config=b'', id=0):
     image = open(IMAGE, 'rb').read()
-    t = Terminal(image, config)
+    t = Terminal(image, config, id)
     t.expect('> ')
     return t, image
 
@@ -137,12 +138,24 @@ def card_image(stub, parts=1, active=1):
     return img
 
 
-def boot_card(img):
-    t, _ = boot()
+def boot_card(img, id=0):
+    t, _ = boot(id=id)
     card = CFCard(sectors=len(img) // 512)
     card.image[:] = img
     t.m.ide_dev = card
     return t
+
+
+def test_after_reboot():
+    """The kernel's reboot is a TRAP 63 of the system context: the ID is 0xbf,
+    and the loader and the kernel start as after a power-up; another ID is a fault."""
+    stub = open(STUB, 'rb').read()
+    t = boot_card(card_image(stub), id=0xbf)
+    t.send(b'1')
+    t.expect('Stackette: Minix boot', 30000000)
+    image = open(IMAGE, 'rb').read()
+    t = Terminal(image, b'', 0xc1)
+    t.expect('!')
 
 
 def test_menu():

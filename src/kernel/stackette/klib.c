@@ -156,14 +156,30 @@ PUBLIC void mem_init()
 /*===========================================================================*
  *				wreboot					     *
  *===========================================================================*/
+extern void reset_cpu(void);	/* klib.s */
+
 PUBLIC void wreboot(how)
 int how;
 {
-/* There is nowhere to reboot to: say so and stop. */
-  static char msg[] = "\nMinix halted\n";
+/* Halt: say so and stop (the board has no way to switch itself off).
+ * Reboot or reset: TRAP 63 in the system context is a soft reset of the CPU,
+ * which starts the loader in the flash again (its start.s takes the ID 0xbf
+ * as a start); the interrupts are off and the devices are left as they are,
+ * the loader sets up the ones it uses.
+ */
+  static char halted[] = "\nMinix halted; it is safe to power off\n";
+  static char rebooting[] = "\nMinix reboots\n";
   char *p;
 
-  for (p = msg; *p != 0; p++) UART_DATA = *p;
   lock();
+  p = (how == RBT_REBOOT || how == RBT_RESET) ? rebooting : halted;
+  for (; *p != 0; p++) {
+	while (!(UART_STATUS & 1)) {}
+	UART_DATA = *p;
+  }
+  if (how == RBT_REBOOT || how == RBT_RESET) {
+	while (!(UART_STATUS & 1)) {}	/* the last character is sent */
+	reset_cpu();
+  }
   while (TRUE) {}
 }

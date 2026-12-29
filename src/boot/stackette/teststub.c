@@ -4,6 +4,7 @@
 #include "loader.h"
 
 extern unsigned image_page, table_page, text_end;
+unsigned xm_why, xm_at, xm_no;	/* uart.c wants them */
 
 int kmain()
 {

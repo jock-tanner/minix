@@ -3,6 +3,7 @@
 /* The first stage of the Stackette: a menu on the serial port. */
 
 #define VERSION	"0.1"
+#define SIGNATURE	"STLKAOD1"	/* the words 0x5453 0x4b4c 0x4f41 0x3144 of start.s */
 
 static void xmodem_error(r)
 int r;
@@ -147,7 +148,6 @@ static void do_config()
 static void do_update()
 {
   int units;
-  unsigned char old[16];
   unsigned char *new;
   unsigned i;
 
@@ -166,12 +166,11 @@ static void do_update()
 	puts("The flash is not an EPCS64.\n");
 	return;
   }
-  /* the image starts like this loader: the start code is the same */
-  fl_read(WINDOW_SECTOR, 0, old, 16);
+  /* a loader image has the signature after its first instruction (start.s) */
   new = ram_map(0);
-  for (i = 0; i < 16; i++) {
-	if (old[i] != new[i]) {
-		puts("This is not a loader image (the start differs).\n");
+  for (i = 0; i < 8; i++) {
+	if (new[2 + i] != (unsigned char) SIGNATURE[i]) {
+		puts("This is not a loader image (no signature).\n");
 		return;
 	}
   }

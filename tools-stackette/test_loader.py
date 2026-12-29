@@ -212,7 +212,9 @@ def test_cancel_after_a_block():
 
 def test_update():
     t, image = boot(config=b'\xaa' * 3000)
-    new = image + bytes(range(256)) * 4
+    # another build: the sizes in the first instructions differ, the signature is the same
+    assert image[2:10] == b'STLKAOD1'
+    new = image[:12] + b'\x99\x99\x99\x99' + image[16:] + bytes(range(256)) * 4
     t.send(b'3')
     t.transfer(new, 1024)
     t.expect('YES')

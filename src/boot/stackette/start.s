@@ -19,6 +19,10 @@
 .extern endtext, enddata, endbss, _bootc, _main
 
 begtext:
+	bra start
+! the signature of a loader image (the update in main.c looks for it)
+	.data2 0x5453, 0x4b4c, 0x4f41, 0x3144
+start:
 	ld push, [0xf02e]
 	sub tos, $0
 	st null, pop

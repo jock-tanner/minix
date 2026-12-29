@@ -17,8 +17,9 @@
 #define BLOCK_MS	1000		/* in a block */
 #define WAIT_MS		10000		/* for the next block */
 #define MAX_ERRORS	10
+#define DONE_MS		500		/* after the last ACK */
 
-unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no;		/* why the last block was bad, and where */
+unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first;		/* why the last block was bad, and where */
 unsigned char xm_blk[1024];
 #define blk xm_blk
 static unsigned crctab[256];
@@ -97,6 +98,8 @@ unsigned max_units;
   int c = -1;
 
   crc_init();
+  xm_retries = 0;
+  xm_first = 0;
   /* ask for the CRC variant until a block comes */
   for (;;) {
 	putc('C');
@@ -115,6 +118,11 @@ unsigned max_units;
   for (;;) {
 	if (c == EOT) {
 		putc(ACK);
+		/* the sender and the terminal program need a moment to let go of
+		 * the line: what is sent now would be lost */
+		t = ms_now();
+		while (!ms_over(t, DONE_MS)) {}
+		drain();
 		return units;
 	}
 	if (c == CAN) {
@@ -141,6 +149,8 @@ unsigned max_units;
 			}
 		} else {
 			xm_frm = rx_framing - frm0;
+			xm_retries++;
+			if (xm_first == 0) xm_first = expect;
 			drain();
 			if (++errors >= MAX_ERRORS) {
 				cancel();

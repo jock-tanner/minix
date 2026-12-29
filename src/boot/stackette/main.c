@@ -39,6 +39,25 @@ int r;
   }
 }
 
+/* after a good transfer: a word on the blocks that had to be sent again */
+static void retries()
+{
+  if (xm_retries == 0) return;
+  puts("Blocks sent again: ");
+  put_dec(xm_retries);
+  puts(", the first was ");
+  put_dec(xm_first);
+  puts(" (reason ");
+  put_dec(xm_why);
+  puts(" at ");
+  put_dec(xm_at);
+  puts(", framing errors in it ");
+  put_dec(xm_frm);
+  puts(", overruns so far ");
+  put_dec(rx_overruns);
+  puts(")\n");
+}
+
 static int confirm(what)
 char *what;
 {
@@ -112,6 +131,7 @@ static void do_config()
   puts("\nReceived ");
   put_dec(bytes_k);
   puts(" KiB.\n");
+  retries();
   if (units == 0) return;
   if (fl_check()) {
 	puts("The flash is not an EPCS64.\n");
@@ -140,6 +160,7 @@ static void do_update()
   puts("\nReceived ");
   put_dec((units + 7) / 8);
   puts(" KiB.\n");
+  retries();
   if (units == 0) return;
   if (fl_check()) {
 	puts("The flash is not an EPCS64.\n");

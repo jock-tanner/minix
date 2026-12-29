@@ -45,6 +45,9 @@ def packet(no, data, size):
 class Terminal:
     def __init__(self, image, config=b''):
         self.m = SystemModel(image)
+        # an instruction costs more clocks than in the default model: the
+        # waits of the loader (half a second after a transfer) take fewer steps
+        self.m.cycles = 50
         self.m.epcs.mem[:len(config)] = config
         self.seen = 0
 
@@ -159,6 +162,7 @@ def test_config_write():
     t.send(b'2')
     t.transfer(config, 1024, corrupt=(2,), dup=(3,))
     t.expect('Received 5 KiB')
+    t.expect('Blocks sent again: 1, the first was 2 (reason 5')
     t.expect('YES')
     t.send(b'YES')
     t.expect('Written and verified')

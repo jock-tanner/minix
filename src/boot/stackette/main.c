@@ -52,6 +52,13 @@ static void retries()
 	put_dec(ovr_no);
 	puts(" (the block number is that of the block under way, 0 before its header)\n");
   }
+  if (xm_early) {
+	puts("Data from the sender before the ACK of a block: ");
+	put_dec(xm_early);
+	puts(" times, the first after block ");
+	put_dec(xm_early_no);
+	puts("\n");
+  }
   if (xm_retries == 0) return;
   puts("Blocks sent again: ");
   put_dec(xm_retries);

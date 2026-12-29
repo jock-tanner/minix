@@ -19,7 +19,7 @@
 #define MAX_ERRORS	10
 #define DONE_MS		500		/* after the last ACK */
 
-unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first;		/* why the last block was bad, and where */
+unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first, xm_early, xm_early_no;		/* why the last block was bad, and where */
 unsigned char xm_blk[1024];
 #define blk xm_blk
 static unsigned crctab[256];
@@ -100,6 +100,9 @@ unsigned max_units;
   crc_init();
   xm_retries = 0;
   xm_first = 0;
+  xm_early = 0;
+  xm_why = xm_at = xm_no = 0;
+  rx_overruns = rx_framing = 0;
   /* ask for the CRC variant until a block comes */
   for (;;) {
 	putc('C');
@@ -142,6 +145,10 @@ unsigned max_units;
 				units += size / UNIT;
 				expect++;
 				errors = 0;
+				/* the sender should be waiting for this ACK: has it sent more? */
+				if (UART_STATUS & (RX_AVAIL | 8)) {
+					if (xm_early++ == 0) xm_early_no = no;
+				}
 				putc(ACK);
 			} else {
 				cancel();		/* out of sequence */

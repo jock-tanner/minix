@@ -7,6 +7,8 @@
 static void xmodem_error(r)
 int r;
 {
+  unsigned i;
+
   puts(r == XM_CANCEL ? "\nCancelled.\n" :
 	r == XM_BIG ? "\nToo big: 1 MiB at most.\n" : "\nTransfer failed.\n");
   if (r == XM_FAIL) {
@@ -16,7 +18,20 @@ int r;
 	put_dec(xm_why);
 	puts(" at ");
 	put_dec(xm_at);
-	puts(", overruns ");
+	puts(", number ");
+	put_dec(xm_no);
+	puts(", framing errors in it ");
+	put_dec(xm_frm);
+	puts("\nCRC received ");
+	put_hex(xm_rcrc, 4);
+	puts(" computed ");
+	put_hex(xm_at, 4);
+	puts("\nFirst bytes: ");
+	for (i = 0; i < 16; i++) {
+		put_hex(xm_blk[i], 2);
+		putc(' ');
+	}
+	puts("\nTotal: overruns ");
 	put_dec(rx_overruns);
 	puts(", framing errors ");
 	put_dec(rx_framing);

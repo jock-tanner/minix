@@ -18,8 +18,9 @@
 #define WAIT_MS		10000		/* for the next block */
 #define MAX_ERRORS	10
 
-unsigned xm_why, xm_at;		/* why the last block was bad, and where */
-static unsigned char blk[1024];
+unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no;		/* why the last block was bad, and where */
+unsigned char xm_blk[1024];
+#define blk xm_blk
 static unsigned crctab[256];
 
 static void crc_init()
@@ -67,6 +68,7 @@ unsigned *no, *size;
 
   xm_why = 1;
   xm_at = 0;
+  xm_no = 0;
   if ((a = getc_ms(BLOCK_MS)) < 0 || (b = getc_ms(BLOCK_MS)) < 0) return -1;
   xm_why = 2;
   for (i = 0; i < sz; i++) {
@@ -77,10 +79,12 @@ unsigned *no, *size;
   xm_why = 3;
   if ((hi = getc_ms(BLOCK_MS)) < 0 || (lo = getc_ms(BLOCK_MS)) < 0) return -1;
   xm_why = 4;
+  xm_no = a;
   if ((a ^ b) != 0xff) return -1;
   xm_why = 5;
   xm_at = crc16(blk, sz);
-  if (xm_at != (hi << 8 | lo)) return -1;
+  xm_rcrc = hi << 8 | lo;
+  if (xm_at != xm_rcrc) return -1;
   *no = a;
   *size = sz;
   return 0;
@@ -89,7 +93,7 @@ unsigned *no, *size;
 int xmodem_recv(max_units)
 unsigned max_units;
 {
-  unsigned units = 0, no, size, expect = 1, errors = 0, t;
+  unsigned units = 0, no, size, expect = 1, errors = 0, t, frm0;
   int c = -1;
 
   crc_init();
@@ -116,6 +120,7 @@ unsigned max_units;
 	if (c == CAN) {
 		if (getc_ms(BLOCK_MS) == CAN) return XM_CANCEL;
 	} else if (c == SOH || c == STX) {
+		frm0 = rx_framing;
 		if (block(c, &no, &size) == 0) {
 			if (no == ((expect - 1) & 0xff)) {
 				putc(ACK);		/* again: the ACK was lost */
@@ -135,6 +140,7 @@ unsigned max_units;
 				return XM_FAIL;
 			}
 		} else {
+			xm_frm = rx_framing - frm0;
 			drain();
 			if (++errors >= MAX_ERRORS) {
 				cancel();

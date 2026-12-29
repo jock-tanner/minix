@@ -35,7 +35,7 @@ void puts(char *s);
 void put_dec(unsigned n);
 void put_hex(unsigned n, int digits);
 extern unsigned rx_overruns, rx_framing;	/* seen by the receiver */
-extern unsigned xm_why, xm_at;		/* xmodem.c: the last bad block */
+extern unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no;		/* xmodem.c: the last bad block */
 int getc_wait(void);			/* a byte, any time */
 int getc_ms(unsigned ms);		/* a byte or -1 after ms milliseconds */
 void timer_init(void);
@@ -45,6 +45,9 @@ int ms_over(unsigned since, unsigned ms);
 /* ram.c: the transfer buffer */
 void ram_put(unsigned unit, unsigned char *src, unsigned n);
 unsigned char *ram_map(unsigned page);	/* the window shows BUF_PAGE + page */
+
+/* xmodem.c: the last bad block is in this buffer */
+extern unsigned char xm_blk[1024];
 
 /* xmodem.c: the result is the number of units, or: */
 #define XM_CANCEL	(-1)		/* the sender or the user stopped it */

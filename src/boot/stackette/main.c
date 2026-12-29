@@ -9,6 +9,19 @@ int r;
 {
   puts(r == XM_CANCEL ? "\nCancelled.\n" :
 	r == XM_BIG ? "\nToo big: 1 MiB at most.\n" : "\nTransfer failed.\n");
+  if (r == XM_FAIL) {
+	/* why: 1 header timeout, 2 data timeout at byte xm_at, 3 CRC byte
+	 * timeout, 4 block number check, 5 CRC (ours is xm_at) */
+	puts("Last bad block: reason ");
+	put_dec(xm_why);
+	puts(" at ");
+	put_dec(xm_at);
+	puts(", overruns ");
+	put_dec(rx_overruns);
+	puts(", framing errors ");
+	put_dec(rx_framing);
+	puts("\n");
+  }
 }
 
 static int confirm(what)

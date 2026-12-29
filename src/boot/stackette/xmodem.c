@@ -18,6 +18,7 @@
 #define WAIT_MS		10000		/* for the next block */
 #define MAX_ERRORS	10
 
+unsigned xm_why, xm_at;		/* why the last block was bad, and where */
 static unsigned char blk[1024];
 static unsigned crctab[256];
 
@@ -64,14 +65,22 @@ unsigned *no, *size;
   int n, a, b, hi, lo, i;
   unsigned sz = c == SOH ? 128 : 1024;
 
+  xm_why = 1;
+  xm_at = 0;
   if ((a = getc_ms(BLOCK_MS)) < 0 || (b = getc_ms(BLOCK_MS)) < 0) return -1;
+  xm_why = 2;
   for (i = 0; i < sz; i++) {
+	xm_at = i;
 	if ((n = getc_ms(BLOCK_MS)) < 0) return -1;
 	blk[i] = n;
   }
+  xm_why = 3;
   if ((hi = getc_ms(BLOCK_MS)) < 0 || (lo = getc_ms(BLOCK_MS)) < 0) return -1;
+  xm_why = 4;
   if ((a ^ b) != 0xff) return -1;
-  if (crc16(blk, sz) != (hi << 8 | lo)) return -1;
+  xm_why = 5;
+  xm_at = crc16(blk, sz);
+  if (xm_at != (hi << 8 | lo)) return -1;
   *no = a;
   *size = sz;
   return 0;

@@ -51,10 +51,23 @@ unsigned since, ms;
   return (unsigned) (TIMER_COUNT - since) >= ms;
 }
 
+/* what the receiver has seen, for the diagnostics of a failed transfer */
+unsigned rx_overruns, rx_framing;
+
+static int rx_byte()
+{
+  unsigned st;
+
+  st = UART_STATUS;
+  if (st & 8) rx_overruns++;
+  if (st & 4) rx_framing++;
+  return UART_DATA & 0xff;
+}
+
 int getc_wait()
 {
   while (!(UART_STATUS & RX_AVAIL)) {}
-  return UART_DATA & 0xff;
+  return rx_byte();
 }
 
 int getc_ms(ms)
@@ -65,5 +78,5 @@ unsigned ms;
   while (!(UART_STATUS & RX_AVAIL)) {
 	if (ms_over(t, ms)) return -1;
   }
-  return UART_DATA & 0xff;
+  return rx_byte();
 }

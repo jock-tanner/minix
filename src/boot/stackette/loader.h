@@ -35,7 +35,7 @@ void puts(char *s);
 void put_dec(unsigned n);
 void put_hex(unsigned n, int digits);
 extern unsigned rx_overruns, rx_framing, ovr_why, ovr_at, ovr_no;	/* seen by the receiver */
-extern unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first, xm_early, xm_early_no;		/* xmodem.c: the last bad block */
+extern unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first, xm_early, xm_early_no, xm_ack1, xm_ackmax;		/* xmodem.c: the last bad block */
 int getc_wait(void);			/* a byte, any time */
 int getc_ms(unsigned ms);		/* a byte or -1 after ms milliseconds */
 void timer_init(void);

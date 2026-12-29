@@ -19,7 +19,7 @@
 #define MAX_ERRORS	10
 #define DONE_MS		500		/* after the last ACK */
 
-unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first, xm_early, xm_early_no;		/* why the last block was bad, and where */
+unsigned xm_why, xm_at, xm_rcrc, xm_frm, xm_no, xm_retries, xm_first, xm_early, xm_early_no, xm_t0, xm_ack1, xm_ackmax;		/* why the last block was bad, and where */
 unsigned char xm_blk[1024];
 #define blk xm_blk
 static unsigned crctab[256];
@@ -79,6 +79,7 @@ unsigned *no, *size;
   }
   xm_why = 3;
   if ((hi = getc_ms(BLOCK_MS)) < 0 || (lo = getc_ms(BLOCK_MS)) < 0) return -1;
+  xm_t0 = ms_now();
   xm_why = 4;
   xm_no = a;
   if ((a ^ b) != 0xff) return -1;
@@ -101,6 +102,7 @@ unsigned max_units;
   xm_retries = 0;
   xm_first = 0;
   xm_early = 0;
+  xm_ack1 = xm_ackmax = 0;
   xm_why = xm_at = xm_no = 0;
   rx_overruns = rx_framing = 0;
   /* ask for the CRC variant until a block comes */
@@ -149,6 +151,9 @@ unsigned max_units;
 				if (UART_STATUS & (RX_AVAIL | 8)) {
 					if (xm_early++ == 0) xm_early_no = no;
 				}
+				t = ms_now() - xm_t0;
+				if (no == 1) xm_ack1 = t;
+				if (t > xm_ackmax) xm_ackmax = t;
 				putc(ACK);
 			} else {
 				cancel();		/* out of sequence */

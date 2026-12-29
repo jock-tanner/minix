@@ -52,6 +52,11 @@ static void retries()
 	put_dec(ovr_no);
 	puts(" (the block number is that of the block under way, 0 before its header)\n");
   }
+  puts("Time from the last byte of a block to its ACK: block 1 ");
+  put_dec(xm_ack1);
+  puts(" ms, the longest ");
+  put_dec(xm_ackmax);
+  puts(" ms\n");
   if (xm_early) {
 	puts("Data from the sender before the ACK of a block: ");
 	put_dec(xm_early);

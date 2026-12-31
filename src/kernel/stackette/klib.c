@@ -162,24 +162,40 @@ PUBLIC void wreboot(how)
 int how;
 {
 /* Halt: say so and stop (the board has no way to switch itself off).
- * Reboot or reset: TRAP 63 in the system context is a soft reset of the CPU,
- * which starts the loader in the flash again (its start.s takes the ID 0xbf
- * as a start); the interrupts are off and the devices are left as they are,
- * the loader sets up the ones it uses.
+ * Reboot or reset: the system context is asked (kcall) to reset the CPU, see
+ * reboot_sys(): this is called by a task (do_abort in system.c), and TRAP 63
+ * of a task is only a trap that the system context answers.
  */
   static char halted[] = "\nMinix halted; it is safe to power off\n";
   static char rebooting[] = "\nMinix reboots\n";
+  static int h;
   char *p;
+  int reboot;
 
   lock();
-  p = (how == RBT_REBOOT || how == RBT_RESET) ? rebooting : halted;
+  reboot = (how == RBT_REBOOT || how == RBT_RESET);
+  p = reboot ? rebooting : halted;
   for (; *p != 0; p++) {
 	while (!(UART_STATUS & 1)) {}
 	UART_DATA = *p;
   }
-  if (how == RBT_REBOOT || how == RBT_RESET) {
-	while (!(UART_STATUS & 1)) {}	/* the last character is sent */
-	reset_cpu();
+  if (reboot) {
+	h = how;
+	(void) kcall(KC_REBOOT, &h);
   }
   while (TRUE) {}
+}
+
+/*===========================================================================*
+ *				reboot_sys				     *
+ *===========================================================================*/
+PUBLIC void reboot_sys()
+{
+/* In the system context (do_kcall, KC_REBOOT): TRAP 63 here is a soft reset of
+ * the CPU, which starts the loader in the flash again (its start.s takes the
+ * ID 0xbf as a start). The interrupts are off; the devices are left as they
+ * are, the loader sets up the ones it uses.
+ */
+  while (!(UART_STATUS & 1)) {}		/* the last character is sent */
+  reset_cpu();
 }

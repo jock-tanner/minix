@@ -558,7 +558,7 @@ struct proc *rp;
 	cause_sig(ks->proc_nr, ks->sig_nr);
 	break;
   case KC_REBOOT:
-	wreboot(RBT_HALT);
+	reboot_sys();		/* does not return */
 	break;
   }
   upush(rp, OK);

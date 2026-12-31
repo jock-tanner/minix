@@ -96,6 +96,7 @@ struct kc_copy {
 };
 
 _PROTOTYPE( int kcall, (int code, void *args)				);
+_PROTOTYPE( void reboot_sys, (void)						);
 _PROTOTYPE( void wcopy, (unsigned *src, unsigned *dst, unsigned n)	);
 _PROTOTYPE( void fillw, (unsigned *ptr, unsigned value, unsigned words)	);
 _PROTOTYPE( void seqw, (unsigned *ptr, unsigned first, unsigned words)	);

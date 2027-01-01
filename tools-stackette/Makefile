@@ -178,7 +178,7 @@ $(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stkspace 0x4000 --heap 0x2000 >/dev/null
 
-SIMPLE := stkt inlt decl99 cat cmp diff cp date mkdir pwd sync rmdir ls echo chmod kill touch uname sleep dhrystone fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
+SIMPLE := stkt inlt decl99 cat cmp diff cp date mkdir pwd sync update rmdir ls echo chmod kill touch uname sleep dhrystone fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
 # the network commands (one source file each), installed in /usr/bin
 NETSIMPLE := ifconfig add_route ping hostaddr host tcpd rdate login passwd su chown getty pwdauth
 $(addprefix $(W)/bin/,$(NETSIMPLE)): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
@@ -195,7 +195,7 @@ $(foreach c,$(NETMULTI),$(eval $(call netlink,$(c))))
 
 # the commands that are built for the two address spaces: the stack space is
 # a space of its own (ADDRSPACE.md)
-SEP := stkt inlt decl99 cat cmp mkdir echo pwd sync sleep rmdir chmod kill touch uname date cp ls diff fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
+SEP := stkt inlt decl99 cat cmp mkdir echo pwd sync update sleep rmdir chmod kill touch uname date cp ls diff fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
 $(foreach c,$(SEP),$(eval $(W)/simple/$(c).o: CC += -Vk -D_ADDRSPACE))
 $(addprefix $(W)/bin/,$(filter $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)

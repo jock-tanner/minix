@@ -1,13 +1,13 @@
 /* ps - print the status of the processes
  *
- *	ps [-][aelx]
+ *	ps [-][aelxc]
  *
  * Option a gives the processes of all users, l the long format, x those
- * without a terminal, e is a + x. The memory driver puts each process
+ * without a terminal, e is a + x, c shows the command lines and not the names. The memory driver puts each process
  * together from the tables of the kernel, MM and FS (MIOCGPSENT); only the
- * command line of a user process is looked up here, in the stack of the
- * process through /dev/mem, and the name the kernel knows is shown if that
- * does not work.
+ * command line of a user process is looked up here with option c, in the
+ * stack of the process through /dev/mem, and the name the kernel knows is
+ * shown if that does not work.
  */
 
 #include <minix/config.h>
@@ -108,7 +108,7 @@ static char *get_args()
 
 static void usage()
 {
-  fprintf(stderr, "Usage: ps [-][aelx]\n");
+  fprintf(stderr, "Usage: ps [-][aelxc]\n");
   exit(1);
 }
 
@@ -117,7 +117,7 @@ int argc;
 char **argv;
 {
   struct psinfo psinfo;
-  int nr, all = 0, lng = 0, notty = 0, ntask;
+  int nr, all = 0, lng = 0, notty = 0, cmdline = 0, ntask;
   unsigned mytty = 0;
   uid_t uid;
   char *opt, cpu[8], pid[8], *cmd;
@@ -132,6 +132,7 @@ char **argv;
 	case 'l':
 	case 'f': lng = 1; break;
 	case 'x': notty = 1; break;
+	case 'c': cmdline = 1; break;
 	default: usage();
 	}
   }
@@ -171,7 +172,7 @@ char **argv;
 
 	cmd = pe.pe_name;
 	if (pe.pe_state == 'Z') cmd = "<defunct>";
-	else if (!pe.pe_init) {
+	else if (cmdline && !pe.pe_init) {
 		char *a = get_args();
 		if (a != NULL) cmd = a;
 	}

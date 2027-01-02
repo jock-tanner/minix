@@ -26,6 +26,8 @@ OBJECTS	= \
 	$(LIBRARY)(getnetbyaddr.o) \
 	$(LIBRARY)(getproto.o) \
 	$(LIBRARY)(getprotoent.o) \
+	$(LIBRARY)(getprotoname.o) \
+	$(LIBRARY)(herror.o) \
 	$(LIBRARY)(getservent.o) \
 	$(LIBRARY)(getsrvbyname.o) \
 	$(LIBRARY)(getsrvbyport.o) \
@@ -95,6 +97,12 @@ $(LIBRARY)(getproto.o):	getproto.c
 
 $(LIBRARY)(getprotoent.o):	getprotoent.c
 	$(CC1) getprotoent.c
+
+$(LIBRARY)(getprotoname.o):	getprotoname.c
+	$(CC1) getprotoname.c
+
+$(LIBRARY)(herror.o):	herror.c
+	$(CC1) herror.c
 
 $(LIBRARY)(getservent.o):	getservent.c
 	$(CC1) getservent.c

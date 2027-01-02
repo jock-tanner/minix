@@ -2,7 +2,10 @@
 # Links a Minix process (separate I&D: the code at 0 in the code space, the rom,
 # data and bss from 0 in the data space) and writes the a.out executable.
 #
-#   ACK=.../staging OUT=/tmp/minixlib [OVL=n] sh mkproc.sh prog.aout obj.o... [-- --stack N]
+#   ACK=.../staging OUT=/tmp/minixlib [OVL=n] [LINKREPORT=1] sh mkproc.sh prog.aout obj.o... [-- --stack N]
+#
+# LINKREPORT=1 prints what the program is made of (tools-stackette/linkreport.py,
+# the largest modules and who needed them; LINKREPORT=N lists N of them).
 #
 # OVL=n: the program has n overlays (tools-stackette/ovlprep.py): their sections
 # are .ovl0 .. .ovl(n-1), sections 7 and up (4 is .end, 5 and 6 are .stk and
@@ -52,4 +55,8 @@ fi
 libfp=$PLAT/libfp.a
 $ACK/lib/ack/em_led -a0:2 -a1:2 -a2:2 -a3:2 $ovlopt -b1:0 -o "$tmp" "$OUT/crtso.o" $objs \
 	$syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a"
+if [ -n "$LINKREPORT" ]; then
+	n=$LINKREPORT; [ "$n" = 1 ] && n=25
+	python3 "$TOOLS/linkreport.py" -n "$n" "$tmp" $OUT/crtso.o $objs -- $syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a" >&2 || true
+fi
 python3 "$TOOLS/ack2minix.py" "$tmp" -o "$target" $extra

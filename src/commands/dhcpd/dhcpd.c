@@ -392,7 +392,7 @@ static int send(network_t *np, void *data, size_t len)
 
     if ((fd= dup(np->fdp->fd)) < 0) fatal("Can't dup()");
     if ((r= write(fd, data, len)) < 0) {
-	report(np->fdp->device);
+	fprintf(stderr, "%s: %s: write(%u): %s\n", program, np->fdp->device, (unsigned) len, strerror(errno));
 	sleep(10);
     }
     close(fd);
@@ -1012,7 +1012,7 @@ int main(int argc, char **argv)
 	    }
 	    if (r != -1) break;
 	    if (errno != ASYN_INPROGRESS && errno != EPACKSIZE) {
-		report(np->fdp->device);
+		fprintf(stderr, "%s: %s: read(%u): %s\n", program, np->fdp->device, (unsigned) BUF_UDP_SIZE, strerror(errno));
 		sleep(10);
 	    }
 	}
@@ -1290,7 +1290,7 @@ int main(int argc, char **argv)
 	    r= asyn_read(&asyn, np->fdp->fd, np->fdp->bp->ip, BUF_IP_SIZE);
 	    if (r != -1) break;
 	    if (errno != ASYN_INPROGRESS && errno != EPACKSIZE) {
-		report(np->fdp->device);
+		fprintf(stderr, "%s: %s: read(%u): %s\n", program, np->fdp->device, (unsigned) BUF_UDP_SIZE, strerror(errno));
 		sleep(10);
 	    }
 	}
@@ -1339,7 +1339,7 @@ int main(int argc, char **argv)
 
 	    if (r != -1) break;
 	    if (errno != ASYN_INPROGRESS && errno != EPACKSIZE) {
-		report(np->fdp->device);
+		fprintf(stderr, "%s: %s: read(%u): %s\n", program, np->fdp->device, (unsigned) BUF_UDP_SIZE, strerror(errno));
 		sleep(10);
 	    }
 	}

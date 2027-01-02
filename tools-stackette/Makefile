@@ -188,7 +188,7 @@ $(W)/bin/sepstk: $(W)/sepstk/sepstk.o $(LINKDEP)
 
 SIMPLE := stkt inlt decl99 cat cmp diff cp date mkdir pwd sync update rmdir ls echo chmod kill touch uname sleep dhrystone fsck wc head tail tee yes basename dirname uniq tr od true false test grep sort cut find xargs sed env printf which id whoami paste comm mkfifo expr
 # the network commands (one source file each), installed in /usr/bin
-NETSIMPLE := ifconfig add_route ping hostaddr host tcpd rdate login passwd su chown getty pwdauth
+NETSIMPLE := irdpd ifconfig add_route ping hostaddr host tcpd rdate login passwd su chown getty pwdauth
 $(addprefix $(W)/bin/,$(NETSIMPLE)): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stack 0x4000 >/dev/null
@@ -222,9 +222,9 @@ $(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOO
 ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests halt ps
 # The flash holds 1 MiB, so only the commands needed to bring the network up
 # and to log in over it are in the image by default; add more with e.g.
-#   make ... NET='ifconfig ping tcpd telnetd login add_route telnet'
+#   make ... NET='ifconfig ping tcpd telnetd login add_route telnet dhcpd irdpd'
 # (the whole set is $(NETSIMPLE) $(NETMULTI), about 700 KiB more than fits).
-NET ?= ifconfig ping tcpd telnetd login add_route passwd su chown ftpd ftp telnet
+NET ?= ifconfig ping tcpd telnetd login add_route passwd su chown ftpd ftp telnet dhcpd irdpd
 USRBIN := $(NET)
 root.img: $(W)/root.img
 $(W)/root.stamp: $(addprefix $(W)/bin/,$(ROOTBIN) $(USRBIN) pwdauth getty) $(W)/inetovl/inet.aout $(wildcard $(TOOLS)/root/etc/*) $(CFIMAGE) $(if $(EXTRA_ROOT),$(shell find $(EXTRA_ROOT) -type f))

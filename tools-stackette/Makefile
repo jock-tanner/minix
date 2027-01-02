@@ -105,6 +105,7 @@ $(eval $(call comp,telnet,$(M)/src/commands/telnet,-I$(M)/src/commands/telnet -I
 $(eval $(call comp,rlogind,$(M)/src/commands/rlogind,-I$(M)/src/commands/rlogind -I$(M)/src))
 $(eval $(call comp,ftp,$(M)/src/commands/ftp,-I$(M)/src/commands/ftp -I$(M)/src))
 $(eval $(call comp,ftpd,$(M)/src/commands/ftpd,-I$(M)/src/commands/ftpd -I$(M)/src))
+$(eval $(call comp,dhcpd,$(M)/src/commands/dhcpd,-I$(M)/src/commands/dhcpd -I$(M)/src))
 
 # halt, reboot and poweroff: the one program halt.c, with its log.c
 $(W)/reboot/%.o: $(M)/src/commands/reboot/%.c $(HDRS)
@@ -191,8 +192,8 @@ NETSIMPLE := ifconfig add_route ping hostaddr host tcpd rdate login passwd su ch
 $(addprefix $(W)/bin/,$(NETSIMPLE)): $(W)/bin/%: $(W)/simple/%.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stack 0x4000 >/dev/null
-# multi-file network commands: telnetd telnet rlogind ftp ftpd
-NETMULTI := telnetd telnet rlogind ftp ftpd
+# multi-file network commands: telnetd telnet rlogind ftp ftpd dhcpd
+NETMULTI := telnetd telnet rlogind ftp ftpd dhcpd
 define netlink
 $(W)/bin/$(1): $$($(1)_OBJ) $$(LINKDEP)
 	@mkdir -p $$(@D)

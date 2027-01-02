@@ -197,9 +197,17 @@ NETMULTI := telnetd telnet rlogind ftp ftpd dhcpd
 define netlink
 $(W)/bin/$(1): $$($(1)_OBJ) $$(LINKDEP)
 	@mkdir -p $$(@D)
-	$$(MKPROC) $$@ $$($(1)_OBJ) -- --stack 0x4000 >/dev/null
+	$$(MKPROC) $$@ $$($(1)_OBJ) $$($(1)_EXTRA) -- --stack 0x4000 >/dev/null
 endef
 $(foreach c,$(NETMULTI),$(eval $(call netlink,$(c))))
+# dhcpd does not print floating point numbers: its own doprnt, without them,
+# saves the 20 KiB of code that the conversions take (the code is 64 KiB at most)
+dhcpd_EXTRA := $(W)/dhcpd/doprnt.o
+$(dhcpd_EXTRA): $(M)/src/lib/stdio/doprnt.c $(HDRS)
+	@mkdir -p $(@D)
+	@echo CC $<
+	@cd $(@D) && $(CC) -Vk -D_ADDRSPACE -DNOFLOAT -I$(M)/src -I$(M)/src/lib/stdio -c.o $< 2>$@.err || { cat $@.err; rm -f $@; false; }
+$(W)/bin/dhcpd: $(dhcpd_EXTRA)
 
 # the commands that are built for the two address spaces: the stack space is
 # a space of its own (ADDRSPACE.md)

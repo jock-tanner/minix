@@ -40,6 +40,9 @@ FORWARD _PROTOTYPE( int m_do_open, (struct driver *dp, message *m_ptr) );
 FORWARD _PROTOTYPE( void m_init, (void) );
 FORWARD _PROTOTYPE( int m_ioctl, (struct driver *dp, message *m_ptr) );
 FORWARD _PROTOTYPE( void m_geometry, (struct partition *entry) );
+#if (CHIP == STACKETTE)
+_PROTOTYPE( int do_psent, (message *m_ptr, struct psinfo *psinfo) );
+#endif
 
 
 /* Entry points to this driver. */
@@ -265,6 +268,11 @@ message *m_ptr;			/* pointer to read or write message */
 		sizeof(psinfo)) != OK) return(EFAULT);
 	break;
     }
+#if (CHIP == STACKETTE)
+    case MIOCGPSENT:
+	/* ps wants a process with the fields of MM and FS put together. */
+	return(do_psent(m_ptr, &psinfo));
+#endif
 #if (CHIP == INTEL) && ENABLE_USERBIOS
     case MIOCINT86: {
 	/* Execute a BIOS call for a user process. */

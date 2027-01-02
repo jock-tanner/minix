@@ -126,4 +126,28 @@ struct psinfo {		/* information for the ps(1) program */
   vir_bytes proc, mproc, fproc;	/* addresses of the main process tables. */
 };
 
+struct psent {		/* a process as MIOCGPSENT tells it to ps(1) */
+  int pe_nr;			/* in: the process number, -NR_TASKS...NR_PROCS-1 */
+  int pe_used;			/* out: 0 for a free slot, the rest is not set */
+  char pe_name[16];		/* the name the kernel knows it by */
+  char pe_state;		/* R, S, W, Z or T, as ps(1) shows it */
+  char pe_init;			/* 1 if it is INIT or one of the servers/tasks */
+  int pe_flags;			/* the kernel's p_flags */
+  int pe_mflags;		/* MM's mp_flags, 0 for tasks */
+  int pe_recv;			/* the process it waits to receive from */
+  int pe_ftask;			/* the task FS has it suspended on */
+  int pe_pid;			/* 0 for tasks and servers */
+  int pe_ppid;
+  int pe_pgrp;
+  unsigned pe_ruid, pe_euid;
+  unsigned pe_tty;		/* major/minor of the controlling tty */
+  long pe_utime, pe_stime;	/* in ticks */
+  unsigned pe_tpages;		/* text, data and stack, in clicks */
+  unsigned pe_dpages;
+  unsigned pe_spages;
+  unsigned pe_vstack;		/* the stack: first click in its space, */
+  unsigned pe_sphys;		/* and its first physical click */
+  unsigned pe_procargs;		/* where the arguments are, in the stack */
+};
+
 #endif /* _TYPE_H */

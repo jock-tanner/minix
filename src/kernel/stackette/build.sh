@@ -16,7 +16,7 @@ mkdir -p "$W"
 cd "$W"
 CC="$ACK/bin/ack -mstackette -O $KDEFS -D_MINIX -D_POSIX_SOURCE -I$HERE/../../../include -I$KDIR -I$KDIR/.."
 objs=
-for f in $HERE/boot $KDIR/main $KDIR/proc $KDIR/system $KDIR/clock $KDIR/memory $KDIR/driver \
+for f in $HERE/boot $KDIR/main $KDIR/proc $KDIR/system $KDIR/clock $KDIR/memory $KDIR/psent $KDIR/driver \
 		$KDIR/misc $KDIR/tty $KDIR/pty $KDIR/drvlib $KDIR/dmp $KDIR/table $KDIR/printer \
 		$HERE/floppy $HERE/enc28j60 $HERE/ide_wini $HERE/start $HERE/mpx $HERE/klib $HERE/irq $HERE/uart; do
 	b=$(basename $f)

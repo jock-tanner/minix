@@ -124,6 +124,10 @@ $(W)/ethtest/ethtest.o: $(TOOLS)/ethtest/ethtest.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<
 	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
+$(W)/ps/ps.o: $(TOOLS)/ps/ps.c $(HDRS)
+	@mkdir -p $(@D)
+	@echo CC $<
+	@$(CC) -c.o -o $@ $< 2>$@.err || { cat $@.err; rm -f $@; false; }
 $(W)/iotest/iotest.o: $(TOOLS)/iotest/iotest.c $(HDRS)
 	@mkdir -p $(@D)
 	@echo CC $<
@@ -160,6 +164,9 @@ $(W)/bin/sh: $(sh_OBJ) $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $(sh_OBJ) -- --stkspace 0x3000 --heap 0x6000 >/dev/null
 $(W)/bin/ethtest: $(W)/ethtest/ethtest.o $(LINKDEP)
+	@mkdir -p $(@D)
+	$(MKPROC) $@ $< -- --stack 0x2000 >/dev/null
+$(W)/bin/ps: $(W)/ps/ps.o $(LINKDEP)
 	@mkdir -p $(@D)
 	$(MKPROC) $@ $< -- --stack 0x2000 >/dev/null
 $(W)/bin/iotest: $(W)/iotest/iotest.o $(LINKDEP)
@@ -211,7 +218,7 @@ $(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOO
 
 # --- the root file system: rm, mv and ln are copies of cp
 
-ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests halt
+ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests halt ps
 # The flash holds 1 MiB, so only the commands needed to bring the network up
 # and to log in over it are in the image by default; add more with e.g.
 #   make ... NET='ifconfig ping tcpd telnetd login add_route telnet'

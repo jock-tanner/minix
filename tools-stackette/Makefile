@@ -228,8 +228,10 @@ $(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOO
 # --- the root file system: rm, mv and ln are copies of cp
 
 ROOTBIN := $(SIMPLE) sh ethtest iotest hmtest sepstk fptest fptests halt ps
-# The flash holds 1 MiB, so only the commands needed to bring the network up
-# and to log in over it are in the image by default; add more with e.g.
+# With ROOT=cf the root file system is on the CF card, so the set is limited by
+# its size only. With ROOT=ram it is in the flash image, which holds 1 MiB: then
+# only the commands needed to bring the network up and to log in over it are in
+# the image by default; add more with e.g.
 #   make ... NET='ifconfig ping tcpd telnetd login add_route telnet dhcpd irdpd'
 # (the whole set is $(NETSIMPLE) $(NETMULTI), about 700 KiB more than fits).
 NET ?= ifconfig ping tcpd telnetd login add_route passwd su chown ftpd ftp telnet dhcpd irdpd

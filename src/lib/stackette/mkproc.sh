@@ -53,8 +53,19 @@ else
 	syslibs="$OUT/libsys.a $OUT/libc.a"
 fi
 libfp=$PLAT/libfp.a
-$ACK/lib/ack/em_led -a0:2 -a1:2 -a2:2 -a3:2 $ovlopt -b1:0 -o "$tmp" "$OUT/crtso.o" $objs \
-	$syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a"
+link() {
+	$ACK/lib/ack/em_led -a0:2 -a1:2 -a2:2 -a3:2 $ovlopt -b1:0 -o "$tmp" "$OUT/crtso.o" $objs \
+		$syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a"
+}
+# libc.a has a printf without the conversions of floating point numbers; a
+# program that has floating point code gets the whole one (fpio/doprnt.o, as an
+# object, since the linker does not go back to an archive): its link is done
+# again with it (the code of libfp.a, fpi_core, tells)
+link
+if [ -f "$OUT/fpio/doprnt.o" ] && "$ACK/bin/anm" -g "$tmp" | grep -q ' _fpi_a$'; then
+	objs="$objs $OUT/fpio/doprnt.o"
+	link
+fi
 if [ -n "$LINKREPORT" ]; then
 	n=$LINKREPORT; [ "$n" = 1 ] && n=25
 	python3 "$TOOLS/linkreport.py" -n "$n" "$tmp" $OUT/crtso.o $objs -- $syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a" >&2 || true

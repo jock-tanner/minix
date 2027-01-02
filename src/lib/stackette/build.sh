@@ -54,6 +54,15 @@ done
 as_dir syscall
 as_dir stackette
 
+# doprnt.c twice: libc.a has the one without floating point conversions (the
+# code of the conversions is 20 KiB, and it is pulled in by every printf), and
+# fpio/doprnt.o is the whole one. mkproc.sh links it in a program that has
+# floating point code (libfp.a modules in it).
+mkdir -p "$OUT/fpio"
+(cd "$OUT/fpio" && $CC -I"$LIB/stdio" -c.o "$LIB/stdio/doprnt.c" >/dev/null 2>doprnt.err) || { echo "FAILED: stdio/doprnt.c"; fail=1; }
+(cd "$OUT/stdio" && $CC -DNOFLOAT -I"$LIB/stdio" -c.o "$LIB/stdio/doprnt.c" >/dev/null 2>doprnt.err) || { echo "FAILED: stdio/doprnt.c (NOFLOAT)"; fail=1; }
+rm -f "$OUT/fpio/doprnt.err" "$OUT/stdio/doprnt.err"
+
 # libc: everything but the dummy float routines (fltpr, strtod of fphook), the
 # kernel-side libraries and the startup code; frexp and modf are frexp.e and modf.e
 rm -f "$OUT"/libc.a "$OUT"/libsys.a "$OUT"/libm.a

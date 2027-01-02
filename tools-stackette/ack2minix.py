@@ -31,11 +31,13 @@ STK, STKBSS = 5, 6
 NSTD = 7	# the sections of ncg: text, rom, data, bss, end, stk, stkbss, then the overlays
 STK_FREE = 0x400	# the least that is left of the stack space for the stack
 
-# overlays (ovlprep.py): the root is 12 pages, then the sections .ovl0, .ovl1, ...
-# from the window at 0xc000, 4 pages each, one after the other in the image
+# overlays (ovlprep.py): the root is some pages (12 by default, 0xc000 bytes), then
+# the sections .ovl0, .ovl1, ... from the window, that is at the end of the root
+# and has the rest of the 64 KiB, one after the other in the image. The root is
+# the address they are linked at (mkproc.sh OVLROOT); the header has it in pages
+# (a_ovlroot), or 0 when it is 12.
 OVL_ROOT = 0xc000
 DPG_BASE = 2
-OVL_WIN = 0x4000
 
 A_STACKETTE = 0x20
 A_EXEC = 0x10
@@ -104,20 +106,29 @@ def build(d, stack, heap=0, stkspace=0):
         image = bytes(PAGE) + image
     if len(text) & 1:
         text += b'\0'
-    ovls = [x for x in sects[NSTD:] if x[0] == OVL_ROOT]
+    ovls = [x for x in sects[NSTD:] if x[0] != DPG_BASE]
+    ovlroot = 0
     if ovls:
+        # the overlays are linked at the address of the window, that is the size
+        # of the root; it is a number of pages, and what is not the root is the window
+        root = ovls[0][0]
+        if root % PAGE or not PAGE <= root <= 0x10000 - PAGE:
+            sys.exit(f'the overlays start at {root:#x}: it must be a multiple of {PAGE:#x} from {PAGE:#x} to {0x10000 - PAGE:#x}')
+        win = 0x10000 - root
         if len(ovls) < 2:
             sys.exit('overlays: at least two')
-        if len(text) > OVL_ROOT:
-            sys.exit(f'the root has {len(text):#x} bytes of code, the limit is {OVL_ROOT:#x}')
-        text += bytes(OVL_ROOT - len(text))
+        if len(text) > root:
+            sys.exit(f'the root has {len(text):#x} bytes of code, the limit is {root:#x}')
+        text += bytes(root - len(text))
         for k, sect in enumerate(ovls):
             obase, ovl = contents(sect, d)
-            if obase != OVL_ROOT:
-                sys.exit(f'link with -b{NSTD + k}:{OVL_ROOT:#x}: the overlay {k} starts at {obase:#x}')
-            if len(ovl) > OVL_WIN:
-                sys.exit(f'the overlay {k} has {len(ovl):#x} bytes, the limit is {OVL_WIN:#x}')
-            text += ovl + bytes(OVL_WIN - len(ovl))
+            if obase != root:
+                sys.exit(f'link with -b{NSTD + k}:{root:#x}: the overlay {k} starts at {obase:#x}')
+            if len(ovl) > win:
+                sys.exit(f'the overlay {k} has {len(ovl):#x} bytes, the limit is {win:#x}')
+            text += ovl + bytes(win - len(ovl))
+        if root != OVL_ROOT:
+            ovlroot = root // PAGE
     elif len(text) > 0x10000:
         sys.exit(f'the code has {len(text):#x} bytes, the limit is 0x10000: use overlays')
     bss = bsize
@@ -132,7 +143,7 @@ def build(d, stack, heap=0, stkspace=0):
         sys.exit(f'the data segment needs {total:#x} bytes, the limit is 0x10000')
     hdr = struct.pack(
         '<BBBBBBHllllll',
-        0x01, 0x03, A_EXEC | A_SEP | (A_SEPSTK if stkspace else 0), A_STACKETTE, 32, 0, len(stkimage),
+        0x01, 0x03, A_EXEC | A_SEP | (A_SEPSTK if stkspace else 0), A_STACKETTE, 32, ovlroot, len(stkimage),
         len(text), len(image), bss, 0, total, stkspace,
     )
     assert len(hdr) == 32, len(hdr)

@@ -21,7 +21,7 @@ functions whose address is taken (callbacks) are called from the root.
   3. the functions that are called most from outside their overlay, per byte of
      their code, go to the root while it has room (its size is --root less the
      code that is not in the files, --fixed, and a stub for each function of an
-     overlay that is called from outside it);
+     overlay: ovlprep.py gives all of them one);
      (then, unless --no-fill, the functions that lose the least go there too);
   4. the rest is joined again, without the root, and functions are moved from
      an overlay to another while the cost gets smaller.
@@ -29,7 +29,7 @@ functions whose address is taken (callbacks) are called from the root.
 The report on stderr: the cost (the calls that switch an overlay, weighted) of
 the packing and of the files in their order (as ovlpack.py does), the root, and
 the overlays. An estimate of the deepest chain of switches is shown too: the
-kernel keeps 8 frames of them.
+kernel keeps 32 frames of them.
 '''
 import argparse
 import os
@@ -41,8 +41,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ovlpack
 import ovlprep
 
-STUB = 10
-FRAMES = 8
+STUB = 8		# the stub of a function of an overlay: trap $5 and three words (ovlprep.py)
+FRAMES = 32	# OVL_DEPTH in src/kernel/proc.h
 BRANCH = re.compile(r'^\s*bra\s+([A-Za-z_.][A-Za-z_.0-9]*)\s*$')
 CALLEE_WEIGHT = 4       # a callback is called from the root this many times
 
@@ -54,6 +54,7 @@ class Program:
         self.calls = {}     # (caller, callee) -> weight
         self.callback = set()
         self.names = set()
+        self.orig = {}      # function -> its name in the file
 
 
 def analyse(ack, files):
@@ -62,14 +63,19 @@ def analyse(ack, files):
         parsed = []
         for p in files:
             res, funcs = ovlpack.sizes(ack, p, tmp)
-            for f, n in res:
-                prog.size[f] = n
-                prog.file[f] = p
             lines = open(p).read().split('\n')
             glob, loc = ovlprep.functions(lines)
-            parsed.append((p, lines, set(glob) | loc))
-            prog.names |= set(glob) | loc
-    for p, lines, funcs in parsed:
+            base = os.path.basename(p)[:-2]
+            # the static functions of the files have the same names: the name
+            # of the file makes them different (as in the stubs of ovlprep.py)
+            key = {n: (n + '.' + base if n in loc else n) for n in set(glob) | loc}
+            for f, n in res:
+                prog.size[key[f]] = n
+                prog.file[key[f]] = p
+                prog.orig[key[f]] = f
+            parsed.append((p, lines, set(glob) | loc, key))
+            prog.names |= set(key.values())
+    for p, lines, funcs, key in parsed:
         own = ovlprep.owners(lines, funcs)
         label = {}
         for i, (line, fn) in enumerate(zip(lines, own)):
@@ -90,15 +96,15 @@ def analyse(ack, files):
                 continue
             m = ovlprep.CALL.match(line)
             if m:
-                t = m.group(4)
+                t = key.get(m.group(4), m.group(4))
                 w = 8 ** min(depth[i], 3)
-                prog.calls[(fn, t)] = prog.calls.get((fn, t), 0) + w
+                prog.calls[(key[fn], t)] = prog.calls.get((key[fn], t), 0) + w
                 continue
             if ovlprep.LABEL.match(line):
                 line = line[ovlprep.LABEL.match(line).end():]
             for tok in ovlprep.IDENT.findall(line):
                 if tok in funcs and tok != fn:
-                    prog.callback.add(tok)
+                    prog.callback.add(key[tok])
     for f in prog.callback:
         prog.calls[('', f)] = prog.calls.get(('', f), 0) + CALLEE_WEIGHT
     # the entry of the program is called from the start code
@@ -269,7 +275,7 @@ def pack(prog, root_budget, window, pinned, fill=True):
     used = sum(prog.size[f] for f in root)
     while True:
         cur = {f: (None if f in root else where[f]) for f in funcs}
-        budget = root_budget - used - STUB * len(stubs(prog, cur))
+        budget = root_budget - used - STUB * len([f for f in cur if cur[f] is not None])
         best = None
         cands = []
         for f in funcs - root:
@@ -390,8 +396,8 @@ def main():
             used += prog.size[f]
     root = [f for f, k in where.items() if k is None]
     n = 1 + max(k for k in where.values() if k is not None)
-    st = stubs(prog, where)
-    print('root: %d bytes of the program in %d functions, %d stubs of %d bytes; %d of %d bytes are free' %
+    st = [f for f in prog.names if where[f] is not None]
+    print('root: %d bytes of the program in %d functions, %d stubs of %d bytes (one for each function of an overlay); %d of %d bytes are free' %
           (sum(prog.size[f] for f in root), len(root), len(st), STUB,
            budget - sum(prog.size[f] for f in root) - STUB * len(st), budget), file=sys.stderr)
     for k in range(n):
@@ -410,7 +416,7 @@ def main():
         per = {}
         for f in sorted(prog.names):
             if where[f] == k:
-                per.setdefault(prog.file[f], []).append(f)
+                per.setdefault(prog.file[f], []).append(prog.orig[f])
         for p in a.files:
             if p in per:
                 args.append('%s=%s' % (p, ','.join(per[p])))

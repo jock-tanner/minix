@@ -11,6 +11,7 @@ EXTERN struct mproc {
   unsigned mp_plen;		/* its length in pages, 0 for none */
   phys_clicks mp_sbase;		/* a stack space of its own (A_SEPSTK): first page */
   unsigned mp_slen;		/* its length in pages, 0 for none */
+  unsigned mp_oroot;		/* the pages of the root of its code, 0: 12 (overlays) */
   vir_clicks mp_wbase;		/* the first page of the window */
   unsigned mp_wn;		/* the pages of the window */
   char mp_exitstatus;		/* storage for status when process exits */

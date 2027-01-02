@@ -2,7 +2,7 @@
  * ack2minix: turns an ACK output file linked as a separate I&D program
  * (em_led -b1:0) into a Minix a.out executable. See tools-stackette/ack2minix.py,
  * of which this is the version for the target. The sections from the fifth on
- * that start at 0xc000 are the overlays (ovlprep): the root is padded to 0xc000
+ * that start at the same address (the size of the root, 0xc000 by default) are the overlays (ovlprep): the root is padded to 0xc000
  * and each overlay to 0x4000.
  *
  *	ack2minix prog.out -o prog [--stack BYTES] [--heap BYTES]
@@ -21,9 +21,9 @@
 #define ROM 1
 #define DATA 2
 #define BSS 3
-#define OVL_ROOT 0xc000L
-#define OVL_WIN 0x4000L
+#define OVL_ROOT 0xc000L	/* the root of the code by default, the overlays are above it */
 #define PAGE 4096L
+#define NSTD 7		/* the sections of ncg (text, rom, data, bss, end, stk, stkbss), then the overlays */
 
 struct sect {
 	unsigned long base, size, foff, flen;
@@ -100,7 +100,7 @@ int main(int argc, char** argv)
 	const char* outname = 0;
 	unsigned long stack = 0x2000;
 	unsigned long heap = 0;
-	unsigned long textlen, image, total;
+	unsigned long textlen, image, total, root = 0, win = 0;
 	int nsect, i, novl = 0;
 
 	for (i = 1; i < argc; i++)
@@ -137,8 +137,12 @@ int main(int argc, char** argv)
 		s[i].size = rd(e + 4, 4);
 		s[i].foff = rd(e + 8, 4);
 		s[i].flen = rd(e + 12, 4);
-		if (i >= 4 && s[i].base == OVL_ROOT)
+		if (i >= NSTD)
+		{
+			if (novl == 0)
+				root = s[i].base;
 			novl++;
+		}
 	}
 	if (s[TEXT].base != 0 || s[ROM].base != 0)
 		die("link with -b1:0: the text and the rom must start at 0");
@@ -151,12 +155,17 @@ int main(int argc, char** argv)
 	{
 		if (novl < 2)
 			die("overlays: at least two");
-		if (textlen > OVL_ROOT)
-			die("the root has more than 0xc000 bytes of code");
-		for (i = 4; i < nsect; i++)
-			if (s[i].base == OVL_ROOT && s[i].size > OVL_WIN)
-				die("an overlay has more than 0x4000 bytes");
-		textlen = OVL_ROOT + novl * OVL_WIN;
+		if (root % PAGE != 0 || root < PAGE || root > 0x10000L - PAGE)
+			die("the overlays must start at a multiple of 4096 from 4096 to 0xf000");
+		win = 0x10000L - root;
+		if (textlen > root)
+			die("the root has more code than the overlays start at");
+		for (i = NSTD; i < nsect; i++)
+			if (s[i].base != root)
+				die("the overlays do not start at the same address");
+			else if (s[i].size > win)
+				die("an overlay has more bytes than the window");
+		textlen = root + novl * win;
 	}
 	else if (textlen > 0x10000L)
 		die("the code does not fit in 64 KiB: use overlays");
@@ -173,7 +182,7 @@ int main(int argc, char** argv)
 	putc(0x30, fo);
 	putc(0x20, fo);
 	putc(32, fo);
-	putc(0, fo);
+	putc(root != 0 && root != OVL_ROOT ? (int)(root / PAGE) : 0, fo);
 	wr(0, 2);
 	wr(textlen, 4);
 	wr(image, 4);
@@ -184,13 +193,12 @@ int main(int argc, char** argv)
 	copy(&s[TEXT]);
 	if (novl)
 	{
-		zeros(OVL_ROOT - s[TEXT].size);
-		for (i = 4; i < nsect; i++)
-			if (s[i].base == OVL_ROOT)
-			{
-				copy(&s[i]);
-				zeros(OVL_WIN - s[i].size);
-			}
+		zeros(root - s[TEXT].size);
+		for (i = NSTD; i < nsect; i++)
+		{
+			copy(&s[i]);
+			zeros(win - s[i].size);
+		}
 	}
 	else
 		zeros(textlen - s[TEXT].size);

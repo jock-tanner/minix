@@ -54,6 +54,11 @@ struct	exec {			/* a.out header */
  */
 #define a_stkinit a_version
 #define A_TOVLY	0x80	/* text overlay */	/* not used */
+/* The text of more than 16 pages is a root of always mapped pages and then the
+ * overlays, each of the 16 pages less the root, one at a time above the root.
+ * a_unused is the size of the root in pages, 1 to 15, and 0 is 12 (48 KiB).
+ */
+#define a_ovlroot a_unused
 
 /* Offsets of various things. */
 #define A_MINHDR	32

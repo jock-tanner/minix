@@ -23,13 +23,16 @@
 #define NOMEM_PAGE	0x4000	/* any access is refused */
 #define PERIPH_PAGE	0x8000	/* the peripherals */
 
-/* The overlays (doc: the code space has OVL_ROOT_PAGES pages of code that
- * is always there, and a window of OVL_WIN_PAGES pages above it, where the
- * code of one overlay at a time is mapped. A text segment of more than 16
- * pages has the root first, then the overlays one after the other.
+/* The overlays (doc: the code space has a root of pages of code that is always
+ * there, and a window of the other pages of the 16 above it, where the code of
+ * one overlay at a time is mapped. A text segment of more than 16 pages has the
+ * root first, then the overlays one after the other. The size of the root is
+ * set by the program (a_ovlroot in its header, p_oroot); OVL_ROOT_PAGES is the
+ * one of a program that has not got it.
  */
 #define OVL_ROOT_PAGES	12
-#define OVL_WIN_PAGES	4
+#define OVL_ROOT(rp)	((rp)->p_oroot != 0 ? (unsigned) (rp)->p_oroot : OVL_ROOT_PAGES)
+#define OVL_WIN(rp)	(16 - OVL_ROOT(rp))
 
 /* The windows of the system context (data space pages 11, 12 and 13). */
 #define WIN_SRC		11

@@ -24,7 +24,12 @@ def sizes(ack, path, tmp):
     funcs = glob + sorted(loc)
     obj = os.path.join(tmp, os.path.basename(path) + '.o')
     env = dict(os.environ, ACKDIR=ack)
-    subprocess.run([ack + '/bin/ack', '-mstackette', '-c.o', '-o', obj, path], check=True, env=env)
+    # the static functions are not in the symbol table of the object, unless they
+    # are defined: a copy of the file defines them, to find where they are
+    src = os.path.join(tmp, os.path.basename(path))
+    with open(src, 'w') as f:
+        f.write('\n'.join(lines + ['.define %s' % n for n in sorted(loc)]) + '\n')
+    subprocess.run([ack + '/bin/ack', '-mstackette', '-c.o', '-o', obj, src], check=True, env=env)
     out = subprocess.run([ack + '/bin/anm', obj], capture_output=True, text=True, env=env).stdout
     addr = {}
     for l in out.splitlines():

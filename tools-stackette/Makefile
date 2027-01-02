@@ -213,9 +213,13 @@ $(addprefix $(W)/bin/,$(filter-out $(SEP),$(SIMPLE))): $(W)/bin/%: $(W)/simple/%
 	@mkdir -p $(@D)
 	$(if $(filter diff,$*),USERPROG=1 )$(MKPROC) $@ $< -- --stack $(if $(filter cp,$*),0x6000,0x2000) $(if $(filter fsck,$*),--heap 0x7000) $(if $(filter ls,$*),--heap 0x6000) $(if $(filter diff,$*),--heap 0x8000) >/dev/null
 
+# inet has overlays: by the groups of mkinet.sh, or with INET_AUTO=1 as ovlauto.py
+# packs the functions (INET_ROOT, the size of the root: 0xc000, 0xa000, ...)
+INET_AUTO ?=
+INET_ROOT ?= 0xc000
 inet: $(W)/inetovl/inet.aout
-$(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOOLS)/ovlprep.py $(LINKDEP)
-	ACK=$(ACK) OUT=$(OUT) M=$(M) W=$(W) sh $(TOOLS)/mkinet.sh
+$(W)/inetovl/inet.aout: $(inet_OBJ) $(inet_generic_OBJ) $(TOOLS)/mkinet.sh $(TOOLS)/ovlprep.py $(TOOLS)/ovlauto.py $(LINKDEP)
+	ACK=$(ACK) OUT=$(OUT) M=$(M) W=$(W) AUTO=$(INET_AUTO) ROOT=$(INET_ROOT) sh $(TOOLS)/mkinet.sh
 
 # --- the root file system: rm, mv and ln are copies of cp
 

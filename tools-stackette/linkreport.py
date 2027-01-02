@@ -3,7 +3,7 @@
 Tells what a program is made of: the modules of the archives that the link
 pulled in, their sizes, and who needed them.
 
-    linkreport.py [-n N] [-w SYMBOL] prog.out  obj.o ... -- lib.a ...
+    linkreport.py [-n N] [-w SYMBOL] [--fixed] prog.out|-  obj.o ... -- lib.a ...
 
 The objects and the archives are the ones of the link, in the order of the
 command line (mkproc.sh prints the report itself with LINKREPORT=1). The link
@@ -108,7 +108,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('-n', type=int, default=25, help='how many modules to list')
     ap.add_argument('-w', metavar='SYMBOL', help='why is this symbol in the program?')
-    ap.add_argument('out', help='the output of the linker (its text size is compared)')
+    ap.add_argument('--fixed', action='store_true', help='print only the bytes of code of the library modules (for ovlauto.py)')
+    ap.add_argument('out', help='the output of the linker (its text size is compared), or - for none')
     ap.add_argument('files', nargs='+', help='objects, then -- and the archives')
     a = ap.parse_args()
     if not ACK:
@@ -126,6 +127,9 @@ def main():
     if a.w:
         why(a.w, objs, taken)
         return
+    if a.fixed:
+        print(sum(m.text for m in taken))
+        return
     own = sum(m.text for m in objs)
     total = own + sum(m.text for m in taken)
     print('%-22s %7s  %s' % ('module', 'text', 'needed by (symbol)'))
@@ -139,6 +143,8 @@ def main():
         print('%-22s %7d  %d modules' % (lib, sum(m.text for m in ms), len(ms)))
     print('%-22s %7d' % ('total (simulated)', total))
     try:
+        if a.out == '-':
+            raise OSError
         real = int(subprocess.run([tool('asize'), a.out], capture_output=True, text=True)
                    .stdout.split('=')[0].split('+')[0])
         print('%-22s %7d' % ('linker output', real))

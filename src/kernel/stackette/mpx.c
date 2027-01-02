@@ -221,10 +221,12 @@ PRIVATE void ovl_window(rp)
 struct proc *rp;
 {
 /* Map the overlay p_obank of the process in the code window of the user MMU. */
-  register unsigned i, phys;
+  register unsigned i, phys, root, win;
 
-  phys = rp->p_map[T].mem_phys + OVL_ROOT_PAGES + rp->p_obank * OVL_WIN_PAGES;
-  for (i = 0; i < OVL_WIN_PAGES; i++) UMMU(SP_CODE, OVL_ROOT_PAGES + i) = phys + i;
+  root = OVL_ROOT(rp);
+  win = OVL_WIN(rp);
+  phys = rp->p_map[T].mem_phys + root + rp->p_obank * win;
+  for (i = 0; i < win; i++) UMMU(SP_CODE, root + i) = phys + i;
 }
 
 /*===========================================================================*
@@ -251,7 +253,7 @@ struct proc *rp;
   if (n > 16) {
 	/* overlays: the root, and the overlay of the window */
 	fillw(code, NOMEM_PAGE, 16);
-	seqw(code, phys, OVL_ROOT_PAGES);
+	seqw(code, phys, OVL_ROOT(rp));
 	ovl_window(rp);
   } else {
 	seqw(code, phys, n);
@@ -412,7 +414,7 @@ unsigned addr;
 /* A word of the root, in the code space of a process. */
   unsigned *w;
 
-  if (addr >= OVL_ROOT_PAGES * PAGE_SIZE) return(0xffff);
+  if (addr >= OVL_ROOT(rp) * PAGE_SIZE) return(0xffff);
   w = window(WIN_USER, rp->p_map[T].mem_phys + (addr >> PAGE_SHIFT));
   return(w[(addr & (PAGE_SIZE - 1)) >> 1]);
 }
@@ -428,7 +430,7 @@ struct proc *rp;
   target = cread(rp, pc + 2);
   stub = cread(rp, pc + 4);
   if (rp->p_map[T].mem_len <= 16
-	|| bank >= (rp->p_map[T].mem_len - OVL_ROOT_PAGES) / OVL_WIN_PAGES
+	|| bank >= (rp->p_map[T].mem_len - OVL_ROOT(rp)) / OVL_WIN(rp)
 	|| rp->p_odepth >= OVL_DEPTH) {
 	fault_entry(rp, 2);
 	return;

@@ -29,7 +29,7 @@
 FORWARD _PROTOTYPE( int new_mem, (struct mproc *sh_mp, phys_bytes text_bytes,
 		vir_bytes data_bytes, vir_bytes bss_bytes,
 		vir_bytes stk_bytes, phys_bytes tot_bytes,
-		unsigned stk_pages)					);
+		unsigned stk_pages, unsigned oroot)			);
 FORWARD _PROTOTYPE( void patch_ptr, (char stack[ARG_MAX], vir_bytes base) );
 FORWARD _PROTOTYPE( int insert_arg, (char stack[ARG_MAX],
 		vir_bytes *stk_bytes, char *arg, int replace)		);
@@ -38,7 +38,8 @@ FORWARD _PROTOTYPE( char *patch_stack, (int fd, char stack[ARG_MAX],
 FORWARD _PROTOTYPE( int read_header, (int fd, int *ft, phys_bytes *text_bytes,
 		vir_bytes *data_bytes, vir_bytes *bss_bytes,
 		phys_bytes *tot_bytes, long *sym_bytes, vir_clicks sc,
-		vir_bytes *pc, unsigned *stk_pages, vir_bytes *stk_init)	);
+		vir_bytes *pc, unsigned *stk_pages, vir_bytes *stk_init,
+		unsigned *oroot)					);
 
 #define ESCRIPT	(-2000)		/* Returned by read_header for a #! script. */
 #define PTRSIZE	sizeof(char *)	/* Size of pointers in argv[] and envp[]. */
@@ -68,6 +69,7 @@ PUBLIC int do_exec()
   vir_bytes pc;
   unsigned stk_pages;
   vir_bytes stk_init;
+  unsigned oroot;		/* the pages of the root of the code, 0: 12 */
 
   /* Do some validity checks. */
   rmp = mp;
@@ -102,7 +104,7 @@ PUBLIC int do_exec()
 	sc = (stk_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
 
 	m = read_header(fd, &ft, &text_bytes, &data_bytes, &bss_bytes, 
-					&tot_bytes, &sym_bytes, sc, &pc, &stk_pages, &stk_init);
+					&tot_bytes, &sym_bytes, sc, &pc, &stk_pages, &stk_init, &oroot);
 	if (m != ESCRIPT || ++r > 1) break;
   } while ((name = patch_stack(fd, mbuf, &stk_bytes, name_buf)) != NULL);
 
@@ -116,7 +118,7 @@ PUBLIC int do_exec()
 
   /* Allocate new memory and release old memory.  Fix map and tell kernel. */
   r = new_mem(sh_mp, text_bytes, data_bytes, bss_bytes, stk_bytes, tot_bytes,
-								stk_pages);
+								stk_pages, oroot);
   if (r != OK) {
 	close(fd);		/* insufficient core or program too big */
 	return(r);
@@ -200,7 +202,7 @@ PUBLIC int do_exec()
  *				read_header				     *
  *===========================================================================*/
 PRIVATE int read_header(fd, ft, text_bytes, data_bytes, bss_bytes, 
-					tot_bytes, sym_bytes, sc, pc, stk_pages, stk_init)
+					tot_bytes, sym_bytes, sc, pc, stk_pages, stk_init, oroot)
 int fd;				/* file descriptor for reading exec file */
 int *ft;			/* place to return ft number */
 phys_bytes *text_bytes;		/* place to return text size */
@@ -212,6 +214,7 @@ vir_clicks sc;			/* stack size in clicks */
 vir_bytes *pc;			/* program entry point (initial PC) */
 unsigned *stk_pages;		/* its own stack space (A_SEPSTK), in pages, or 0 */
 vir_bytes *stk_init;		/* the initialised data in it (a_stkinit), in bytes */
+unsigned *oroot;		/* the pages of the root of the code (a_ovlroot) */
 {
 /* Read the header and extract the text, data, bss and total sizes from it. */
 
@@ -274,6 +277,7 @@ vir_bytes *stk_init;		/* the initialised data in it (a_stkinit), in bytes */
   *sym_bytes  = hdr.a_syms;		/* symbol table size in bytes */
   *stk_pages = 0;
   *stk_init = 0;
+  *oroot = hdr.a_ovlroot;
   if (hdr.a_flags & A_SEPSTK) {
 	/* a_syms is the size of the stack space, a_total has no stack */
 	if (hdr.a_syms <= 0 || hdr.a_syms > 0x10000L) return(ENOEXEC);
@@ -300,6 +304,17 @@ vir_bytes *stk_init;		/* the initialised data in it (a_stkinit), in bytes */
 	if (dc > totc) return(ENOEXEC);
   }
   else if (dc >= totc) return(ENOEXEC);	/* stack must be at least 1 click */
+#if (CHIP == STACKETTE)
+  if (*ft == SEPARATE && tc > 16) {
+	/* the root and at least two overlays of the rest of the 16 pages */
+	int root = (*oroot == 0 ? 12 : *oroot);
+
+	if (root > 15 || tc < (vir_clicks) (root + 2 * (16 - root))
+				|| (tc - root) % (16 - root) != 0) return(ENOEXEC);
+  } else if (*oroot != 0) {
+	*oroot = 0;		/* no overlays */
+  }
+#endif
   dvir = (*ft == SEPARATE ? 0 : tc);
   s_vir = dvir + (totc - sc);
   m = size_ok(*ft, tc, dc, sc, dvir, s_vir);
@@ -313,7 +328,7 @@ vir_bytes *stk_init;		/* the initialised data in it (a_stkinit), in bytes */
  *				new_mem					     *
  *===========================================================================*/
 PRIVATE int new_mem(sh_mp, text_bytes, data_bytes,bss_bytes,stk_bytes,tot_bytes,
-								stk_pages)
+								stk_pages, oroot)
 struct mproc *sh_mp;		/* text can be shared with this process */
 phys_bytes text_bytes;		/* text segment size in bytes */
 vir_bytes data_bytes;		/* size of initialized data in bytes */
@@ -321,6 +336,7 @@ vir_bytes bss_bytes;		/* size of bss in bytes */
 vir_bytes stk_bytes;		/* size of initial stack segment in bytes */
 phys_bytes tot_bytes;		/* total memory to allocate, including gap */
 unsigned stk_pages;		/* a stack space of its own, in pages, or 0 */
+unsigned oroot;			/* the pages of the root of the code, 0: 12 */
 {
 /* Allocate new memory and release the old memory.  Change the map and report
  * the new map to the kernel.  Zero the new core image's bss, gap and stack.
@@ -412,7 +428,8 @@ unsigned stk_pages;		/* a stack space of its own, in pages, or 0 */
   free_sstk(rmp);
   rmp->mp_sbase = sstk_base;
   rmp->mp_slen = stk_pages;
-  sys_stkset(who, sstk_base, stk_pages);
+  rmp->mp_oroot = oroot;
+  sys_stkset(who, sstk_base, stk_pages, oroot);
 #endif
 
   /* The old memory may have been swapped out, but the new memory is real. */

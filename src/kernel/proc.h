@@ -28,6 +28,7 @@ struct proc {
   } p_ovl[OVL_DEPTH];
   unsigned char p_obank;	/* the overlay in the code window */
   unsigned char p_odepth;	/* the number of frames in p_ovl */
+  unsigned char p_oroot;	/* the pages of the root of the code, 0: OVL_ROOT_PAGES */
 #define WIN_MAX		8	/* the pages of the data window, at most */
   phys_clicks p_pool;		/* the pool of the data window: first page */
   unsigned p_plen;		/* its length in pages, 0 for none */

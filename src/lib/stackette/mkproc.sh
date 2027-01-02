@@ -9,7 +9,8 @@
 #
 # OVL=n: the program has n overlays (tools-stackette/ovlprep.py): their sections
 # are .ovl0 .. .ovl(n-1), sections 7 and up (4 is .end, 5 and 6 are .stk and
-# .stkbss, the static objects of the stack space), all at the window, 0xc000.
+# .stkbss, the static objects of the stack space), all at the window, at the end
+# of the root: OVLROOT=0xc000 (the default, 48 KiB), or other multiple of 4096.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 : "${ACK:?}"
@@ -27,7 +28,7 @@ tmp=$target.out
 ovlopt=
 i=0
 while [ $i -lt "${OVL:-0}" ]; do
-	ovlopt="$ovlopt -a$((7 + i)):2 -b$((7 + i)):0xc000"; i=$((i + 1))
+	ovlopt="$ovlopt -a$((7 + i)):2 -b$((7 + i)):${OVLROOT:-0xc000}"; i=$((i + 1))
 done
 # the static objects of the stack space are at the bottom of it
 set -- $extra
@@ -53,6 +54,13 @@ else
 	syslibs="$OUT/libsys.a $OUT/libc.a"
 fi
 libfp=$PLAT/libfp.a
+# LIBSIZE=1: only print the bytes of code of the library modules of the link (the
+# objects are all the code of the program, not the overlays): the --fixed of
+# tools-stackette/ovlauto.py
+if [ -n "$LIBSIZE" ]; then
+	python3 "$TOOLS/linkreport.py" --fixed - $OUT/crtso.o $objs -- $syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a"
+	exit 0
+fi
 link() {
 	$ACK/lib/ack/em_led -a0:2 -a1:2 -a2:2 -a3:2 $ovlopt -b1:0 -o "$tmp" "$OUT/crtso.o" $objs \
 		$syslibs "$OUT/libm.a" "$libfp" "$PLAT/libem.a" "$PLAT/libend.a"

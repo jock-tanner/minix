@@ -26,17 +26,26 @@ callee removes the arguments and leaves the result, so a function that is
 declared with one type and defined with another unbalances the stack.
 
 Overlays (tools-stackette/ovlprep.py, ovltest/). The code space of a process is
-64K. A program that needs more has a root of 48K, always mapped, and overlays of
-16K, one of which is mapped at a time in the window at 0xc000. The functions
+64K. A program that needs more has a root of always mapped pages (48K, or other
+number of pages: a_ovlroot in the header, OVLROOT of mkproc.sh, --root of
+ovlauto.py) and overlays of the other pages of the 64K (16K for the 48K root), one
+of which is mapped at a time in the window, above the root. The functions
 of an overlay are put in an own section (.ovl0, .ovl1, ...), from the
 assembly files of the compiler (`ack -mstackette -c.s`), with a stub in the
 root for each: the stub has the name of the function and is a `trap $5` with
 the overlay, the address in the window and the address of the stub of the
 return (trap $6). The kernel (mpx.c) keeps the return address of the call and the
-overlay of the caller in the frames of the process (8 of them), maps the
+overlay of the caller in the frames of the process (32 of them), maps the
 overlay of the callee in the window and goes on in the function; the return stub
 maps the caller's overlay again. The calls inside an overlay and to the root go
-straight. The image of the text is the root padded to 48K and the overlays padded
-to 16K, ack2minix.py makes it, MM reads it in pieces of 16K and the kernel maps
-the root and the overlay of the window (more than 16 pages of text mean overlays).
+straight. The image of the text is the root padded to its size and the overlays
+padded to the size of the window, ack2minix.py makes it (the size of the root is
+the address that the overlays are linked at, mkproc.sh OVLROOT, and it goes in the
+header, a_ovlroot, in pages, 0 for 12), MM reads it in pieces of 16K, checks that
+the pages of the text are the root and at least two windows, and tells the kernel
+the size of the root (sys_stkset); the kernel maps the root and the overlay of the
+window (more than 16 pages of text mean overlays).
+tools-stackette/ovlauto.py packs the functions into the root and the overlays by
+their calls (mkinet.sh AUTO=1 ROOT=0xa000 does it for inet), and
+tools-stackette/linkreport.py tells what the library takes of the root.
 A static function whose address is taken (a callback) gets a stub like the global ones.

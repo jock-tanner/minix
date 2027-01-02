@@ -302,7 +302,8 @@ PRIVATE int do_stkset(m_ptr)
 message *m_ptr;
 {
 /* Handle sys_stkset(): MM gives a process the block of its stack space (m1_i2,
- * m1_i3: its first page and its length in pages, 0 for none). It is mapped at
+ * m1_i3: its first page and its length in pages, 0 for none) and the size of
+ * the root of its code (m1_p1, in pages, 0 for the usual). It is mapped at
  * the top of the parameter stack space (loadmap()), the pages below refuse
  * every access.
  */
@@ -314,6 +315,8 @@ message *m_ptr;
   rp->p_sbase = m_ptr->m1_i2;
   rp->p_slen = m_ptr->m1_i3;
   if (rp->p_slen > 16) rp->p_slen = 0;
+  rp->p_oroot = (unsigned) m_ptr->m1_p1;	/* the root of the code, in pages */
+  if (rp->p_oroot > 15) rp->p_oroot = 0;
   win_changed(rp);
   return(OK);
 }

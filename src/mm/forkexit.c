@@ -142,7 +142,7 @@ PUBLIC int do_fork()
 #if (CHIP == STACKETTE)
   if (rmc->mp_plen != 0)
 	sys_winset(child_nr, rmc->mp_pool, rmc->mp_plen, rmc->mp_wbase, rmc->mp_wn, 1);
-  if (rmc->mp_slen != 0) sys_stkset(child_nr, rmc->mp_sbase, rmc->mp_slen);
+  if (rmc->mp_slen != 0) sys_stkset(child_nr, rmc->mp_sbase, rmc->mp_slen, rmc->mp_oroot);
 #endif
 
   /* Reply to child to wake it up. */

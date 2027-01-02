@@ -19,6 +19,8 @@
 
 #if (CHIP == STACKETTE)
 
+#define PS_ARGLEN 256	/* at most, it is what ps(1) shows */
+
 /* The static buffers are for vir_copy: it wants addresses in the data space. */
 PRIVATE struct psent pe;
 PRIVATE struct mproc mp;
@@ -75,6 +77,8 @@ struct psinfo *psinfo;
 	pe.pe_pid = pe.pe_ppid = pe.pe_pgrp = 0;
 	pe.pe_ruid = pe.pe_euid = 0;
 	pe.pe_procargs = 0;
+	pe.pe_argphys = 0;
+	pe.pe_arglen = 0;
 	if (user) {
 		pe.pe_tty = fp.fp_tty;
 		pe.pe_ftask = fp.fp_task;
@@ -84,6 +88,18 @@ struct psinfo *psinfo;
 		pe.pe_pgrp = mp.mp_procgrp;
 		pe.pe_mflags = mp.mp_flags;
 		pe.pe_procargs = mp.mp_procargs;
+		if (mp.mp_procargs != 0 && !(mp.mp_flags & ZOMBIE)) {
+			/* the arguments are in the stack, wherever it is */
+			int seg = rp->p_slen != 0 ? S : D;
+			unsigned n = PS_ARGLEN;
+
+			while (n > 0 && umap(rp, seg, mp.mp_procargs, n) == 0)
+				n--;
+			if (n > 0) {
+				pe.pe_argphys = umap(rp, seg, mp.mp_procargs, n);
+				pe.pe_arglen = n;
+			}
+		}
 		pe.pe_ppid = 0;
 		if (mp.mp_parent >= 0 && mp.mp_parent < NR_PROCS &&
 				psinfo->mproc != 0) {

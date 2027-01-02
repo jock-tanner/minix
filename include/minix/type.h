@@ -148,6 +148,8 @@ struct psent {		/* a process as MIOCGPSENT tells it to ps(1) */
   unsigned pe_vstack;		/* the stack: first click in its space, */
   unsigned pe_sphys;		/* and its first physical click */
   unsigned pe_procargs;		/* where the arguments are, in the stack */
+  unsigned long pe_argphys;	/* the same place in /dev/mem, 0 if not there */
+  unsigned pe_arglen;		/* how many bytes of it are in one piece */
 };
 
 #endif /* _TYPE_H */

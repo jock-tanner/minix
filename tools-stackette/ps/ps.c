@@ -64,7 +64,8 @@ unsigned dev;
 }
 
 /* The command line of a user process from the initial frame of its stack:
- * argc, the argv pointers, then the strings. NULL if it cannot be read.
+ * argc, the argv pointers, then the strings. The driver says where the frame
+ * is in /dev/mem. NULL if it cannot be read.
  */
 static char *get_args()
 {
@@ -72,19 +73,15 @@ static char *get_args()
 	unsigned u[ARGLEN / sizeof(unsigned)];
 	char c[ARGLEN];
   } stk;
-  long off, frame;
+  long off;
   int cnt, nargv, neos;
   unsigned argv0;
   char *cp, *args;
 
-  if (pe.pe_procargs == 0 || pe.pe_spages == 0) return NULL;
-  off = (long) pe.pe_procargs - ((long) pe.pe_vstack << CLICK_SHIFT);
-  if (off < 0 || off >= ((long) pe.pe_spages << CLICK_SHIFT)) return NULL;
-  frame = ((long) pe.pe_sphys << CLICK_SHIFT) + off;
-  cnt = ARGLEN;
-  if ((long) cnt > ((long) pe.pe_spages << CLICK_SHIFT) - off)
-	cnt = (int) (((long) pe.pe_spages << CLICK_SHIFT) - off);
-  if (cnt < 4 || lseek(memfd, (off_t) frame, SEEK_SET) < 0) return NULL;
+  if (pe.pe_argphys == 0 || pe.pe_arglen < 4) return NULL;
+  cnt = pe.pe_arglen;
+  if (cnt > ARGLEN) cnt = ARGLEN;
+  if (lseek(memfd, (off_t) pe.pe_argphys, SEEK_SET) < 0) return NULL;
   if (read(memfd, (char *) stk.c, cnt) != cnt) return NULL;
 
   nargv = stk.u[0];

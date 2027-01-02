@@ -6,3 +6,6 @@ login		513/tcp
 shell		514/tcp
 bootps		67/udp
 bootpc		68/udp
+route		520/udp	router routed
+domain		53/udp
+domain		53/tcp

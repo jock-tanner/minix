@@ -9,6 +9,18 @@ do
 	sleep 1
 done
 
+# The name servers of the DHCP reply (the resolver reads /etc/resolv.conf)
+sleep 1
+ns=`/usr/bin/dhcpd -q 2>/dev/null | sed -n 's/^.DNSserver = //p'`
+if [ -n "$ns" ]
+then
+	: >/etc/resolv.conf
+	for s in $ns
+	do
+		echo "nameserver $s" >>/etc/resolv.conf
+	done
+fi
+
 /usr/bin/tcpd telnet /usr/bin/telnetd &
 /usr/bin/tcpd ftp /usr/bin/ftpd &
 /usr/bin/ifconfig
